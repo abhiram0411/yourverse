@@ -1,50 +1,22 @@
-import { useEffect, useState } from 'react'
 import type { Context } from '../workspace'
-import { mark, changeTag } from '../organize'
+import { changeTag } from '../organize'
 import { money, type Entry } from '../model'
 
 export function RestTimer({ row, ctx }: { row: Entry; ctx: Context }) {
-  const end = Number(mark(row, 'restUntil')) || 0
-  const finish = (at: number) => void ctx.write([changeTag(row, 'restUntil', at ? String(at) : '')])
-  const [now, tick] = useState(Date.now)
-  const remaining = Math.max(0, Math.ceil((end - now) / 1000))
-  const running = remaining > 0
-  useEffect(() => {
-    if (!running) return
-    const refresh = () => tick(Date.now())
-    const id = window.setInterval(refresh, 1000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [running])
   return (
     <div className="between rest">
-      <span role="timer">
-        {running ? 'Rest · ' + remaining + ' s' : end ? 'Rest complete' : 'Rest between sets'}
-      </span>
-      {running ? (
-        <button disabled={ctx.busy} onClick={() => finish(0)}>
-          End rest
-        </button>
-      ) : (
-        <div className="row">
-          {[30, 60, 90].map((seconds) => (
-            <button
-              key={seconds}
-              disabled={ctx.busy}
-              onClick={() => {
-                const start = Date.now()
-                tick(start)
-                finish(start + seconds * 1000)
-              }}
-            >
-              {seconds} s
-            </button>
-          ))}
-        </div>
-      )}
+      <span>Rest between sets</span>
+      <div className="row">
+        {[30, 60, 90].map((seconds) => (
+          <button
+            key={seconds}
+            disabled={ctx.busy}
+            onClick={() => ctx.write([changeTag(row, 'restUntil', String(Date.now() + seconds * 1000))])}
+          >
+            {seconds} s
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

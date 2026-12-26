@@ -71,6 +71,11 @@ begin
        where opts->>k ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$') daily
    where not ('Nutrition'=any(coalesce(p.hidden,'{}')))
  )
+, cancelled as (
+   delete from vyra.phone_queue q using vyra.phone d
+   where q.phone=d.id and d.owner=uid and q.due_at<=now() and q.daily_zone is null
+     and not exists(select from alerts a where a.signal=q.kind and a.at_time=q.due_at)
+ )
  insert into vyra.phone_queue(phone,kind,due_at,retry_at,daily_zone)
  select d.id,a.signal,a.at_time,a.at_time,max(a.daily)
  from alerts a cross join vyra.phone d where d.owner=uid and a.at_time>now()
@@ -89,17 +94,24 @@ begin
    delete from vyra.phone where owner=uid and endpoint=url;
    return;
  end if;
- if url is null or url !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com)/[a-zA-Z0-9_/:.=%-]+$'
+ if disconnect is not false or length(url)>1800 or url is null or url !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com)/[a-zA-Z0-9_/:.=%-]+$'
    or coalesce(subscription#>>'{keys,p256dh}','') !~ '^[A-Za-z0-9_-]{87}$'
    or coalesce(subscription#>>'{keys,auth}','') !~ '^[A-Za-z0-9_-]{22}$'
    then raise exception 'Unsupported phone subscription'; end if;
  delete from vyra.phone where owner=uid and endpoint=url;
  if (select count(*) from vyra.phone where owner=uid)>=5 then raise exception 'Device limit reached'; end if;
- insert into vyra.phone(owner,endpoint,subscription) values(uid,url,jsonb_build_object('endpoint',url,'keys',subscription->'keys'));
+ insert into vyra.phone(owner,endpoint,subscription) values(uid,url,jsonb_build_object('endpoint',url,'keys',jsonb_build_object('auth',subscription#>>'{keys,auth}','p256dh',subscription#>>'{keys,p256dh}')));
  perform vyra.refresh_phone(uid);
 end $$;
 revoke all on function public.update_phone(jsonb,boolean) from public,anon;
 grant execute on function public.update_phone(jsonb,boolean) to authenticated;
+
+create function public.phone_connected(device_endpoint text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists (select from vyra.phone where owner=auth.uid() and endpoint=device_endpoint)
+$$;
+revoke all on function public.phone_connected(text) from public,anon;
+grant execute on function public.phone_connected(text) to authenticated;
 
 create function vyra.recheck_phone() returns trigger
 language plpgsql security definer set search_path='' as $$

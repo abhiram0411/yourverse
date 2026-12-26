@@ -75,8 +75,9 @@ try {
     return c.toDataURL().split(',')[1]
   })
   await dialog
-    .locator('input[type=file]')
+    .getByLabel('Photo', { exact: true })
     .setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await click('More details')
   await click('Read text on device')
   const recognized = await dialog.getByLabel('Recognized text').inputValue({ timeout: 22000 })
   assert.match(recognized, /movie night/i)
@@ -84,6 +85,7 @@ try {
   await save()
   await module('Shopping')
   await click('Add wish')
+  await click('More details')
   await title.fill('Green tote')
   await dialog.getByLabel('URL', { exact: true }).fill('https://example.invalid/tote')
   await save()

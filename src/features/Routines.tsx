@@ -432,6 +432,19 @@ function Viewer({
   )
 }
 
+export function ExerciseLink({ ctx, set }: { ctx: Context; set: SetLog }) {
+  const [open, show] = useState(false)
+  return (
+    <>
+      <button type="button" className="ghost exercise-link" onClick={() => show(true)}>
+        {set.exercise}
+        {findExercise(set.exercise) && <Play size={14} aria-hidden="true" />}
+      </button>
+      {open && <Viewer ctx={ctx} item={movementFor(set)} close={() => show(false)} />}
+    </>
+  )
+}
+
 export function ExerciseLibrary({ ctx }: { ctx: Context }) {
   const [open, show] = useState(false)
   return (

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Context } from '../workspace'
 import type { Entry } from '../model'
 import { changeTag, mark } from '../organize'
 import { duration, elapsed, stopTimer } from './activity'
 import { logSet, showWorkoutNames, workoutStatus } from './workoutAlerts'
 import { preferences } from '../preferences'
+
+const ExerciseLink = lazy(() => import('./Routines').then(({ ExerciseLink }) => ({ default: ExerciseLink })))
 
 // Mobile browsers normally require a service-worker notification. The visible
 // workspace timer and deadline banner remain available if alerts are blocked.
@@ -35,6 +37,10 @@ export function useNotice(enabled: boolean, tag: string, body: string, silent = 
           : undefined
         if (closed) return
         if (registration?.active) {
+          if (!silent) {
+            const recent = await registration.getNotifications({ tag })
+            if (closed || recent.some((n) => 'timestamp' in n && Date.now() - Number(n.timestamp) < 15000)) return
+          }
           await registration.showNotification('YourVerse', options)
           const notices = await registration.getNotifications({ tag })
           notice = notices.find((n) => n.body === body)
@@ -90,7 +96,12 @@ export function ActiveClock({ row, ctx }: Props) {
       </button>
       {running && <strong role="timer">{duration(ms)}</strong>}
       {remaining > 0 ? (
-        <span>Rest · {remaining} s</span>
+        <>
+          <span>Rest · {remaining} s</span>
+          <button disabled={ctx.busy} onClick={() => ctx.write([changeTag(row, 'restUntil', '')])}>
+            End rest
+          </button>
+        </>
       ) : done ? (
         <span role="status">Rest complete · Start next set</span>
       ) : null}
@@ -135,7 +146,10 @@ export function SessionLog({ row, ctx }: Props) {
           }}
         >
           <strong>
-            {i + 1}. {set.exercise}
+            {i + 1}.{' '}
+            <Suspense fallback={set.exercise}>
+              <ExerciseLink set={set} ctx={ctx} />
+            </Suspense>
             {set.note && <small> · {set.note}</small>}
           </strong>
           <label>

@@ -80,6 +80,19 @@ export async function save(op: string, changes: Entry[], discard: string[]) {
     )
   if (discard.length) await account({ action: 'discard', hashes: discard }).catch(() => undefined)
 }
+export async function phonePublicKey(): Promise<string> {
+  const { data, error } = await db().rpc('phone_key')
+  check(error)
+  if (typeof data !== 'string' || !/^[\w-]{87}$/.test(data)) throw Error('Background alerts unavailable')
+  return data
+}
+
+export async function phoneConnected(sub: PushSubscription) {
+  const { data, error } = await db().rpc('phone_connected', { device_endpoint: sub.endpoint })
+  check(error)
+  return data === true
+}
+
 export async function registerPush(owner: string, sub: PushSubscription) {
   if ((await session())?.user.id !== owner) throw new SignInRequired()
   check((await db().rpc('update_phone', { subscription: sub.toJSON(), disconnect: false })).error)
@@ -99,7 +112,7 @@ export async function stopPush(owner: string) {
 }
 
 export async function end(userId: string, remove: boolean) {
-  if (import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY) await stopPush(userId).catch(() => {})
+  await stopPush(userId).catch(() => {})
   if (remove) await account({ action: 'delete', userId })
   check((await db().auth.signOut({ scope: 'local' })).error)
 }

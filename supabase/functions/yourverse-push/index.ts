@@ -1,10 +1,7 @@
 // This endpoint accepts only the scheduler credential. It never accepts a destination from HTTP.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import webpush from 'npm:web-push@3.6.7'
-import { timingSafeEqual } from 'node:crypto'
-import { Buffer } from 'node:buffer'
-
-const secret = Deno.env.get('PHONE_DISPATCH_SECRET') || ''
+type SigningKeys = { publicKey: string; privateKey: string }
 const hosts = new Set(['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'])
 type Job = {
   job: string
@@ -12,7 +9,7 @@ type Job = {
   signal: 'due' | 'rest' | 'expired'
 }
 
-async function send({ details, signal }: Job) {
+async function send({ details, signal }: Job, keys: SigningKeys) {
   if (signal === 'expired') return 'done'
   const url = new URL(details.endpoint)
   if (url.protocol !== 'https:' || url.port || url.username || url.password || !hosts.has(url.hostname))
@@ -21,9 +18,8 @@ async function send({ details, signal }: Job) {
     TTL: signal === 'rest' ? 45 : 600,
     urgency: 'high',
     vapidDetails: {
-      subject: Deno.env.get('PHONE_SUBJECT')!,
-      publicKey: Deno.env.get('PHONE_PUBLIC_KEY')!,
-      privateKey: Deno.env.get('PHONE_PRIVATE_KEY')!,
+      subject: 'https://yourverse-workspace.pages.dev/privacy',
+      ...keys,
     },
   })
   const headers = new Headers()
@@ -43,20 +39,28 @@ async function send({ details, signal }: Job) {
 }
 
 Deno.serve(async (request) => {
-  const supplied = Buffer.from(request.headers.get('x-dispatch-key') || '')
-  const expected = Buffer.from(secret)
-  if (
-    request.method !== 'POST' ||
-    expected.length < 32 ||
-    supplied.length !== expected.length ||
-    !timingSafeEqual(supplied, expected)
-  )
+  const ticket = request.headers.get('x-dispatch-ticket') || ''
+  if (request.method !== 'POST' || !/^[a-f0-9]{64}$/.test(ticket))
     return new Response(null, { status: 403 })
   const client = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   )
+  // Only the scheduler can issue tickets. Redeeming one consumes it atomically.
+  const access = await client.rpc('redeem_phone_dispatch', { ticket })
+  if (access.error || !access.data) return new Response(null, { status: 403 })
+  const keys: SigningKeys = access.data
+  if (!keys.publicKey) {
+    // Generate once inside the server runtime. Keep the private key in Vault.
+    const pair = webpush.generateVAPIDKeys()
+    const stored = await client.rpc('bind_phone_signer', {
+      pub: pair.publicKey,
+      priv: pair.privateKey,
+    })
+    if (stored.error) return new Response(null, { status: 503 })
+    return new Response(null, { status: 204 })
+  }
   const { data, error } = await client.rpc('claim_phone')
   if (error) return new Response(null, { status: 503 })
   const jobs = data as Job[]
@@ -65,7 +69,7 @@ Deno.serve(async (request) => {
     await Promise.all(
       jobs.slice(i, i + 10).map(async (item) => {
         try {
-          const status = await send(item)
+          const status = await send(item, keys)
           if (status === 'retry') {
             failed = true
             return
