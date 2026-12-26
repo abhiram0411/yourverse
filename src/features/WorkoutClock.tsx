@@ -37,6 +37,10 @@ export function useNotice(enabled: boolean, tag: string, body: string, silent = 
           : undefined
         if (closed) return
         if (registration?.active) {
+          if (!silent) {
+            const recent = await registration.getNotifications({ tag })
+            if (closed || recent.some((n) => 'timestamp' in n && Date.now() - Number(n.timestamp) < 15000)) return
+          }
           await registration.showNotification('YourVerse', options)
           const notices = await registration.getNotifications({ tag })
           notice = notices.find((n) => n.body === body)
@@ -92,7 +96,12 @@ export function ActiveClock({ row, ctx }: Props) {
       </button>
       {running && <strong role="timer">{duration(ms)}</strong>}
       {remaining > 0 ? (
-        <span>Rest · {remaining} s</span>
+        <>
+          <span>Rest · {remaining} s</span>
+          <button disabled={ctx.busy} onClick={() => ctx.write([changeTag(row, 'restUntil', '')])}>
+            End rest
+          </button>
+        </>
       ) : done ? (
         <span role="status">Rest complete · Start next set</span>
       ) : null}

@@ -870,6 +870,16 @@ export default function Module({ ctx }: { ctx: Context }) {
               ? (a.clock || '').localeCompare(b.clock || '')
               : Number(!!b.pinned) - Number(!!a.pinned),
     )
+  const week = (
+    <Week
+      ctx={ctx}
+      day={day}
+      select={(date) => {
+        select(date)
+        pick('Selected day')
+      }}
+    />
+  )
   return (
     <div className="page" data-module={page}>
       <div className="page-head">
@@ -966,30 +976,14 @@ export default function Module({ ctx }: { ctx: Context }) {
               <select aria-label="Show tasks" value={tab} onChange={(e) => pick(e.target.value)}>
                 {tabs.map((name) => <option key={name} value={name}>{name === 'All' ? 'All tasks' : name}</option>)}
               </select>
-            <details className="task-week">
-              <summary>Plan the week</summary>
-              <input type="search" aria-label="Filter Tasks" placeholder="Filter tasks…" value={query} onChange={e=>filter(e.target.value)} />
-              <Week
-                ctx={ctx}
-                day={day}
-                select={(date) => {
-                  select(date)
-                  pick('Selected day')
-                }}
-              />
-            </details>
+              <details className="task-week">
+                <summary>Plan the week</summary>
+                <input type="search" aria-label="Filter Tasks" placeholder="Filter tasks…" value={query} onChange={e=>filter(e.target.value)} />
+                {week}
+              </details>
             </div>
           )}
-          {page === 'Fitness' && (
-            <Week
-              ctx={ctx}
-              day={day}
-              select={(date) => {
-                select(date)
-                pick('Selected day')
-              }}
-            />
-          )}
+          {page === 'Fitness' && week}
           {page === 'Notes' && (
             <div className="folder-line row">
               <label>

@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: f52a090fb47291146a454f6a619b257a12ab2164
+          ref: 529fdc25bf1a528ca4710d38a1321f741aa2c66b
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -90,6 +90,7 @@ jobs:
            assert not has_table_privilege('authenticated','vyra.phone','select');
            assert not exists(select from vyra.phone_queue);
            perform public.update_phone(device,false);
+           assert public.phone_connected(device->>'endpoint');
            assert (select count(*)=3 from vyra.phone_queue),'expected daily water, task and note';
            update public.tasks set done=true;
            assert (select count(*)=2 from vyra.phone_queue);
@@ -105,6 +106,7 @@ jobs:
           update public.notes set dismissed=true;
            assert (select count(*)=1 from vyra.phone_queue);
            perform set_config('request.jwt.claim.sub','bbbbbbbb-0000-4000-8000-000000000002',true);
+           assert not public.phone_connected(device->>'endpoint');
            perform public.update_phone(device,true);
            assert exists(select from vyra.phone);
            perform set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000001',true);

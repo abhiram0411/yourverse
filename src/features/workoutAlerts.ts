@@ -53,5 +53,5 @@ export function workoutStatus(row: Entry, now: number, names: boolean) {
       ? 'Rest complete · Start next set'
       : ''
   const message = [names ? row.title : 'Workout', time, exercise, rest].filter(Boolean).join(' · ')
-  return { ms, exercise, deadline, remaining, done, message }
+  return { ms, deadline, remaining, done, message }
 }
