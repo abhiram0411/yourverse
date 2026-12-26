@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Context } from '../workspace'
 import type { Entry } from '../model'
 import { changeTag, mark } from '../organize'
 import { duration, elapsed, stopTimer } from './activity'
 import { logSet, showWorkoutNames, workoutStatus } from './workoutAlerts'
 import { preferences } from '../preferences'
+
+const ExerciseLink = lazy(() => import('./Routines').then(({ ExerciseLink }) => ({ default: ExerciseLink })))
 
 // Mobile browsers normally require a service-worker notification. The visible
 // workspace timer and deadline banner remain available if alerts are blocked.
@@ -135,7 +137,10 @@ export function SessionLog({ row, ctx }: Props) {
           }}
         >
           <strong>
-            {i + 1}. {set.exercise}
+            {i + 1}.{' '}
+            <Suspense fallback={set.exercise}>
+              <ExerciseLink set={set} ctx={ctx} />
+            </Suspense>
             {set.note && <small> · {set.note}</small>}
           </strong>
           <label>

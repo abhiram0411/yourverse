@@ -1,7 +1,7 @@
 import { pageLabel } from '../contract'
 import { MealSearch, ExpenseBar, Trends } from './Insights'
 import { Cart, MemoryTools, memoryType } from './LibraryTools'
-import { ExerciseLibrary, RoutineSummary } from './Routines'
+import { ExerciseLibrary, ExerciseLink, RoutineSummary } from './Routines'
 import { Progress, SavedTime } from './Progress'
 import { RemindButton } from './RemindButton'
 import { SessionLog } from './WorkoutClock'
@@ -620,7 +620,7 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
           {r.status !== 'Active' &&
             sets.map((s, i) => (
               <p key={i}>
-                {s.exercise}{' '}
+                <ExerciseLink set={s} ctx={ctx} />{' '}
                 {plan && !s.reps ? (
                   ''
                 ) : (

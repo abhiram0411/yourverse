@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import { device, local } from '../api'
 
-const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY as string | undefined
-
 export function PhonePush({ userId }: { userId?: string }) {
+  const [publicKey, setKey] = useState('')
   const [subscribed, setSubscribed] = useState(false)
   const [busy, wait] = useState(false)
   const [status, report] = useState('')
@@ -11,17 +10,20 @@ export function PhonePush({ userId }: { userId?: string }) {
     userId &&
     !device &&
     !local &&
-    publicKey &&
     'serviceWorker' in navigator &&
     'PushManager' in window
   )
   useEffect(() => {
     if (!available) return
     let live = true
-    void navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((s) => {
-        if (live) setSubscribed(!!s)
+    void Promise.all([
+      navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()),
+      import('../hosted').then((host) => host.phonePublicKey()),
+    ]).then(([subscription,key]) => {
+        if (live) {
+          setKey(key)
+          setSubscribed(!!subscription)
+        }
       })
       .catch(() => {
         if (live) report('Check your browser’s notification settings.')
@@ -30,7 +32,8 @@ export function PhonePush({ userId }: { userId?: string }) {
       live = false
     }
   }, [available])
-  if (!available || !userId || !publicKey) return null
+  if (!available || !userId) return null
+  if (!publicKey) return <small>{status || 'Checking background alerts…'}</small>
   async function change(owner: string, key: string) {
     wait(true)
     report('')

@@ -474,3 +474,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.set-log .exercise-link,
+.entry .exercise-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 3px 5px;
+  color: var(--accent);
+  text-align: left;
+  max-width: 100%;
+  min-height: 32px;
+}
