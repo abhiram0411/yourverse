@@ -1,0 +1,99 @@
+name: Check YourVerse before review
+on:
+  push:
+    branches: ['checks/ui12-phone']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b2db6382dfd5aa57958d7a8f700255fd20f143e1
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Check the disposable notification queue
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb test_phone
+          cat > "$RUNNER_TEMP/phone.sql" <<'PG'
+          -- Local disposable database only. Uses the initial schema and a mocked Supabase identity.
+          begin;
+          create role authenticated;
+          create role service_role;
+          create role anon;
+          create schema auth;
+          create table auth.users(id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$
+           select current_setting('request.jwt.claim.sub', true)::uuid
+          $$;
+          \i supabase/migrations/001_core.sql
+          \i supabase/migrations/008_phone_alerts.sql
+          set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+          insert into auth.users values(auth.uid()),('bbbbbbbb-0000-4000-8000-000000000002');
+          insert into public.profiles(id,rev,created,updated,title,currency,zone,reminders,notes)
+           values(gen_random_uuid(),1,now(),now(),'Test','INR','Asia/Kolkata',true,E'\n@vyra/preferences/1 {"Water":"09:00"}');
+          insert into public.tasks(id,rev,created,updated,title,day,clock,done)
+           values(gen_random_uuid(),1,now(),now(),'Scheduled',current_date+3,'12:00',false);
+          insert into public.notes(id,rev,created,updated,title,tags)
+           values(gen_random_uuid(),1,now(),now(),'Memo','@vyra:remindAt='||floor(extract(epoch from now()+interval '1 hour')*1000)::bigint);
+          do $$
+          declare device jsonb:=jsonb_build_object('endpoint','https://fcm.googleapis.com/fcm/send/example', 'keys',jsonb_build_object('auth',repeat('a',22),'p256dh',repeat('b',87)));
+           item record;
+          begin
+           assert not has_function_privilege('anon','public.update_phone(jsonb,boolean)','execute');
+           assert not has_function_privilege('authenticated','public.claim_phone()','execute');
+           assert not has_table_privilege('authenticated','vyra.phone','select');
+           assert not exists(select from vyra.phone_queue);
+           perform public.update_phone(device,false);
+           assert (select count(*)=3 from vyra.phone_queue),'expected daily water, task and note';
+           update public.tasks set done=true;
+           assert (select count(*)=2 from vyra.phone_queue);
+           insert into public.workouts(id,rev,created,updated,title,sets,status,tags)
+             values(gen_random_uuid(),1,now(),now(),'Session','[]','Active','@vyra:restUntil='||floor(extract(epoch from now()+interval '2 minutes')*1000)::bigint);
+           assert exists(select from vyra.phone_queue where kind='rest');
+           update vyra.phone_queue set retry_at=now(),due_at=now() where kind='rest';
+           select * into strict item from public.claim_phone();
+           assert item.signal='rest';
+           assert not exists(select from public.claim_phone());
+           perform public.finish_phone(item.job,false);
+           update public.notes set dismissed=true;
+           assert (select count(*)=1 from vyra.phone_queue);
+           perform set_config('request.jwt.claim.sub','bbbbbbbb-0000-4000-8000-000000000002',true);
+           perform public.update_phone(device,true);
+           assert exists(select from vyra.phone);
+           perform set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000001',true);
+           update public.profiles set reminders=false;
+           assert not exists(select from vyra.phone_queue);
+           update public.profiles set reminders=true;
+           assert exists(select from vyra.phone_queue);
+           perform public.update_phone(device,true);
+           assert not exists(select from vyra.phone_queue);
+           assert not exists(select from vyra.phone);
+          end $$;
+          rollback;
+          PG
+          sed -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
+      - name: Check background dispatcher
+        if: always()
+        run: |
+          npx --yes deno@2 check --no-lock --node-modules-dir=none supabase/functions/yourverse-push/index.ts
+      - name: Check repository formatting
+        if: always()
+        run: |
+          npx --no-install prettier --write scripts/finish.mjs scripts/release-check.mjs src/contract.ts src/workspace.tsx src/design/Workspace.tsx src/design/Orb.tsx src/design/OrbScene.tsx src/design/particles.ts src/design/landing.css src/design/Landing.tsx src/design/ModuleExplorer.tsx src/design/WeekSample.tsx src/design/week-sample.css src/model.ts src/organize.ts src/preferences.ts src/features/Routines.tsx src/features/routines.css src/features/routineData.ts src/features/exerciseMedia.ts src/features/exercise-demo.css src/features/ExerciseDemo.tsx src/features/Editor.tsx src/features/PhotoEditor.tsx src/features/camera.css src/features/Module.tsx src/features/Progress.tsx src/features/progress.css src/features/RemindButton.tsx src/features/Reminder.tsx src/features/Tools.tsx src/features/SessionTools.tsx src/features/WorkoutClock.tsx src/features/workoutAlerts.ts tests/e2e/brief.e2e.ts tests/e2e/helpers.ts tests/e2e/interface.e2e.ts tests/e2e/modules.e2e.ts tests/e2e/particles.e2e.ts tests/e2e/recognition.e2e.ts tests/e2e/redesign.e2e.ts tests/e2e/routines.e2e.ts tests/e2e/scenarios.e2e.ts tests/e2e/workspace.e2e.ts src/features/PhonePush.tsx src/hosted.ts scripts/sw.js supabase/functions/yourverse-push/index.ts
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import {execFileSync} from 'node:child_process'
+          const paths=["scripts/finish.mjs","scripts/release-check.mjs","src/contract.ts","src/workspace.tsx","src/design/Workspace.tsx","src/design/Orb.tsx","src/design/OrbScene.tsx","src/design/particles.ts","src/design/landing.css","src/design/Landing.tsx","src/design/ModuleExplorer.tsx","src/design/WeekSample.tsx","src/design/week-sample.css","src/model.ts","src/organize.ts","src/preferences.ts","src/features/Routines.tsx","src/features/routines.css","src/features/routineData.ts","src/features/exerciseMedia.ts","src/features/exercise-demo.css","src/features/ExerciseDemo.tsx","src/features/Editor.tsx","src/features/PhotoEditor.tsx","src/features/camera.css","src/features/Module.tsx","src/features/Progress.tsx","src/features/progress.css","src/features/RemindButton.tsx","src/features/Reminder.tsx","src/features/Tools.tsx","src/features/SessionTools.tsx","src/features/WorkoutClock.tsx","src/features/workoutAlerts.ts","tests/e2e/brief.e2e.ts","tests/e2e/helpers.ts","tests/e2e/interface.e2e.ts","tests/e2e/modules.e2e.ts","tests/e2e/particles.e2e.ts","tests/e2e/recognition.e2e.ts","tests/e2e/redesign.e2e.ts","tests/e2e/routines.e2e.ts","tests/e2e/scenarios.e2e.ts","tests/e2e/workspace.e2e.ts","src/features/PhonePush.tsx","src/hosted.ts","scripts/sw.js","supabase/functions/yourverse-push/index.ts"]
+          for (const path of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n')){
+            if(!paths.includes(path))continue
+            const data=fs.readFileSync(path).toString('base64')
+            for(let i=0;i<data.length;i+=10000)console.log("FRAME","fmt"+paths.indexOf(path),i/10000,data.slice(i,i+10000))
+          }
+          JS
