@@ -12,21 +12,27 @@ export function groupSets(sets: SetLog[]) {
   sets.forEach((set, start) => {
     const last = groups.at(-1)
     if (
-      last && set.exercise.trim() &&
+      last &&
       normalize(last.sets[0].exercise) === normalize(set.exercise) &&
-      !set.note && set.rest == null && !set.muscle && !set.equipment
-    ) last.sets.push(set)
+      !set.note &&
+      set.rest == null &&
+      !set.muscle &&
+      !set.equipment
+    )
+      last.sets.push(set)
     else groups.push({ start, sets: [set] })
   })
   return groups
 }
 
 export function movementFor(set: SetLog): Movement {
-  return findExercise(set.exercise) ?? {
-    name: set.exercise.trim(),
-    muscle: set.muscle || '',
-    equipment: set.equipment || '',
-  }
+  return (
+    findExercise(set.exercise) ?? {
+      name: set.exercise.trim(),
+      muscle: set.muscle || '',
+      equipment: set.equipment || '',
+    }
+  )
 }
 
 // A custom exercise follows the same privacy, export and deletion rules as the
@@ -91,12 +97,13 @@ export function summary(groups: Group[]) {
 export function historyFor(rows: Entry[], name: string, omit?: string): Performance[] {
   const key = normalize(name)
   if (!key) return []
-  return rows.flatMap((row) => {
-    if (row.kind !== 'workouts' || row.status !== 'Completed' || !row.day || row.id === omit)
-      return []
-    const sets = row.sets?.filter((s) => s.actual && normalize(s.exercise) === key)
-    return sets?.length ? [{ id: row.id, day: row.day, units: row.units || 'kg', sets }] : []
-  }).sort((a, b) => b.day.localeCompare(a.day))
+  return rows
+    .flatMap((row) => {
+      if (row.kind !== 'workouts' || row.status !== 'Completed' || !row.day || row.id === omit) return []
+      const sets = row.sets?.filter((s) => s.actual && normalize(s.exercise) === key)
+      return sets?.length ? [{ id: row.id, day: row.day, units: row.units || 'kg', sets }] : []
+    })
+    .sort((a, b) => b.day.localeCompare(a.day))
 }
 
 export function weeklyPerformance(

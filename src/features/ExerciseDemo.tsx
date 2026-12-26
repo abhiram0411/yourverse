@@ -39,12 +39,13 @@ function Player({ exercise }: { exercise: Exercise }) {
     const el = canvas.current!
     let inView = true
     const update = () => setVisible(inView && !document.hidden)
-    const observer = 'IntersectionObserver' in window
-      ? new IntersectionObserver(([entry]) => {
-          inView = entry.isIntersecting
-          update()
-        })
-      : null
+    const observer =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting
+            update()
+          })
+        : null
     observer?.observe(el)
     document.addEventListener('visibilitychange', update)
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -191,15 +192,15 @@ export function MuscleMap({ muscles }: { muscles: string[] }) {
                 fill={back ? region('Upper Back', 'Back') : 'var(--exercise-body)'}
                 d="M0 22 L5 20 Q6 26 21 28 L0 34Z"
               />
-              <path
-                fill={region('Shoulders')}
-                d="M16 29 Q30 25 31 44 Q27 43 23 48 Q23 36 16 29Z"
-              />
+              <path fill={region('Shoulders')} d="M16 29 Q30 25 31 44 Q27 43 23 48 Q23 36 16 29Z" />
               <path
                 fill={back ? region('Triceps', 'Arms') : region('Biceps', 'Arms')}
                 d="M23 48 L31 42 Q36 52 34 62 L28 63 Q22 56 23 48Z"
               />
-              <path fill={region('Forearms', 'Arms')} d="M28 63 L35 61 Q40 68 41 84 L37 86 Q30 78 28 63Z" />
+              <path
+                fill={region('Forearms', 'Arms')}
+                d="M28 63 L35 61 Q40 68 41 84 L37 86 Q30 78 28 63Z"
+              />
               <path d="M36 86 L42 83 47 91 45 92 44 99 39 97Z" />
               {back ? (
                 <>

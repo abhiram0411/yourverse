@@ -22,13 +22,11 @@ test('on-device OCR reads an image before uploading, with editable results', asy
   await button(page, 'Capture').click()
   const dialog = page.getByRole('dialog')
   await button(dialog, 'More details').click()
-  await dialog
-    .getByLabel('Photo', { exact: true })
-    .setInputFiles({
-      name: 'capture.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(encoded, 'base64'),
-    })
+  await dialog.getByLabel('Photo', { exact: true }).setInputFiles({
+    name: 'capture.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(encoded, 'base64'),
+  })
   await button(dialog, 'Read text on device').click()
   await expect(dialog.getByLabel('Recognized text')).toHaveValue(/MOVIE NIGHT/i, { timeout: 20000 })
   expect(uploads).toBe(0)

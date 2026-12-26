@@ -45,10 +45,10 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
     }
   }, [])
   const enabled = !!profile.reminders && options.alerts === 'yes'
-  const scheduled = due.filter((r) => r.day === today || r.snooze || mark(r,'remindAt'))
+  const scheduled = due.filter((r) => r.day === today || r.snooze || mark(r, 'remindAt'))
   const key =
     scheduled
-      .map((r) => [r.id, r.day, r.clock, r.snooze, mark(r,'remindAt')].join('/'))
+      .map((r) => [r.id, r.day, r.clock, r.snooze, mark(r, 'remindAt')].join('/'))
       .sort()
       .join(',') +
     meals.join(',') +
@@ -93,11 +93,16 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
               </button>
             )}
             {!!scheduled.length && <button onClick={() => ctx.edit(scheduled[0])}>Open reminder</button>}
-            <button onClick={()=>{
-              const custom=scheduled.filter(r=>mark(r,'remindAt'))
-              if(custom.length)void ctx.write(custom.map(r=>({...r,dismissed:true})))
-              dismiss(key)
-            }}>Dismiss reminder</button>
+            <button
+              onClick={() => {
+                const first = scheduled[0]
+                if (first && mark(first, 'remindAt')) {
+                  void ctx.write([{ ...first, dismissed: true }])
+                } else dismiss(key)
+              }}
+            >
+              Dismiss reminder
+            </button>
           </div>
         </div>
       )}

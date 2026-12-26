@@ -126,7 +126,7 @@ export function WeekSample() {
           {days.map((label, i) => (
             <button
               key={label}
-              aria-label={label.slice(0,3)+' · '+date(i)}
+              aria-label={label.slice(0, 3) + ' · ' + date(i)}
               aria-pressed={day === i}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') select(i)
