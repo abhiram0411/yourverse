@@ -1,0 +1,100 @@
+name: Check the YourVerse globe
+on:
+  push:
+    branches: [checks/ui12-globe]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - name: Capture desktop and mobile rendering
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          import { preview } from 'vite'
+          import assert from 'node:assert/strict'
+          const server=await preview({preview:{host:'127.0.0.1',port:4174,strictPort:true}})
+          const browser=await chromium.launch()
+          function report(key,data) {
+            for(let i=0;i<data.length;i+=10000)console.log("FRAME",key,i,data.slice(i,i+10000))
+          }
+          try {
+            for(const [width,height,theme] of [[1366,768,'light'],[390,844,'dark']]){
+              const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',hasTouch:width<600})
+              page.on('pageerror',err=>console.log("ERROR",err.message))
+              page.on("console",m=>{if (m.type()==="error") console.log("ERROR",m.text().slice(0,850))})
+              await page.addInitScript(t=>{localStorage.setItem('vyra-theme',t);localStorage.setItem('vyra-motion','balanced')},theme)
+              await page.goto('http://127.0.0.1:4174/')
+              const target=page.locator('.orb-art[data-ready=true] canvas')
+              await target.waitFor({timeout:15000})
+              await page.waitForTimeout(1100)
+              report('hero'+width,(await page.screenshot({type:'jpeg',quality:88})).toString('base64'))
+              const hit=page.locator('.orb-stage h1 rect')
+              const positions=await hit.evaluateAll(rs=>rs.map(e=>{let b=e.getBoundingClientRect();return [e.nextElementSibling.textContent,document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.tagName]}))
+              console.log('Letter hit targets',JSON.stringify(positions))
+              if(width>600){
+                const b=await hit.nth(1).boundingBox(); await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
+                await page.waitForTimeout(180)
+                report('jump',(await page.screenshot({type:'jpeg',quality:81,clip:{x:0,y:100,width:490,height:370}})).toString('base64'))
+              }
+              await page.close()
+            }
+          } finally {await browser.close();await server.close()}
+          JS
+      - name: Render the static first frame
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          import { preview } from 'vite'
+          const server=await preview({preview:{host:'127.0.0.1',port:4174,strictPort:true}})
+          const browser=await chromium.launch()
+          try{
+           for(const width of [640,1100]){
+             const size=width/2
+             const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'})
+             await page.addInitScript(()=>{
+               localStorage.setItem('vyra-motion','balanced')
+               const getContext=HTMLCanvasElement.prototype.getContext
+               HTMLCanvasElement.prototype.getContext=function(name,opts){
+                 return getContext.call(this,name,name==='webgl2'?{...opts,preserveDrawingBuffer:true}:opts)
+               }
+             })
+             await page.goto('http://127.0.0.1:4174/')
+             await page.addStyleTag({content:'.orb-stage {--globe:'+size+'px!important} .orb-float, .orb-art {animation:none!important}'})
+             const target=page.locator('.orb-art[data-ready=true] canvas')
+             await target.waitFor({timeout:15000})
+             const data=await target.evaluate((el,width)=>{
+               if(el.width!==width||el.height!==width)throw Error('Unexpected globe resolution '+el.width)
+               const canvas=document.createElement('canvas')
+               canvas.width=canvas.height=width
+               const c=canvas.getContext('2d')
+               const r=width*.458
+               c.translate(width/2,width/2)
+               const light=c.createRadialGradient(-.46*r,-.68*r,0,-.46*r,-.68*r,1.76*r)
+               light.addColorStop(0,'#143a6c');light.addColorStop(.35,'#0d2850');light.addColorStop(.68,'#071936');light.addColorStop(1,'#041029')
+               c.fillStyle=light;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill()
+               const rim=c.createRadialGradient(0,0,r*.97,0,0,r)
+               rim.addColorStop(0,'#77d5ff00');rim.addColorStop(1,'#77d5ff42')
+               c.fillStyle=rim;c.fill()
+               c.drawImage(el,-width/2,-width/2)
+               return canvas.toDataURL('image/webp',.94).split(',')[1]
+             },width)
+             for(let i=0;i<data.length;i+=10000)console.log("FRAME","poster"+width,i,data.slice(i,i+10000))
+             await page.close()
+           }
+          } finally {await browser.close();await server.close()}
+          JS

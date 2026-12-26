@@ -46,8 +46,8 @@ function supportsScene() {
 
 // Fixed hit areas keep the pointer over the letter even at the top of its jump.
 const words = [
-  { word: 'YOUR', edges: [0, 89, 185, 275, 360] },
-  { word: 'VERSE', edges: [0, 78, 145, 222, 294, 360] },
+  { word: 'Your', edges: [-16, 75, 170, 274, 360] },
+  { word: 'Verse', edges: [0, 85, 158, 223, 288, 360] },
 ]
 
 export function Orb({ reduced }: { reduced: boolean }) {
@@ -173,7 +173,12 @@ export function Orb({ reduced }: { reduced: boolean }) {
                 return (
                   <g key={i} onPointerEnter={jump}>
                     <rect x={edges[i]} width={width} height="190" fill="transparent" />
-                    <text x={edges[i]} y="179" textLength={width} lengthAdjust="spacingAndGlyphs">
+                    <text
+                      x={edges[i]}
+                      y="179"
+                      textLength={i === 0 ? width * 1.15 : width}
+                      lengthAdjust="spacingAndGlyphs"
+                    >
                       {letter}
                     </text>
                   </g>

@@ -1,17 +1,18 @@
 import { coastlines } from './land'
 
 export const radius = 0.916
-export const spacing = (Math.PI * radius) / coastlines.length
-
-export function particles() {
+export function particles(bands: number) {
   const xyz: number[] = []
   const land: number[] = []
-  // Shorten each parallel towards the poles to maintain the same dot spacing.
-  for (const [row, edges] of coastlines.entries()) {
-    const latitude = ((row + 0.5) / coastlines.length - 0.5) * Math.PI
+  // Stagger rows on a triangular grid. Keep the coastline samples finer than the dots.
+  const pitch = (Math.PI * radius * 2) / (bands * Math.sqrt(3))
+  for (let row = 0; row < bands; row++) {
+    const fraction = (row + 0.5) / bands
+    const edges = coastlines[Math.floor(fraction * coastlines.length)]
+    const latitude = (fraction - 0.5) * Math.PI
     const ring = radius * Math.cos(latitude)
     const y = radius * Math.sin(latitude)
-    const count = Math.round((2 * Math.PI * ring) / spacing)
+    const count = Math.round((2 * Math.PI * ring) / pitch)
     let crossing = 0
     for (let i = 0; i < count; i++) {
       const turn = (i + (row % 2) * 0.5) / count - 0.5
@@ -21,7 +22,7 @@ export function particles() {
       xyz.push(ring * Math.sin(angle), y, ring * Math.cos(angle))
     }
   }
-  return { xyz, land }
+  return { xyz, land, pitch }
 }
 
 export const vertexShader = `
@@ -39,10 +40,9 @@ export const vertexShader = `
     }
     vec3 n = normalize(p.xyz);
     float light = max(0., dot(n, vec3(-.57, .56, .60)));
-    float rim = pow(1. - n.z, 3.);
-    vec3 sea = mix(vec3(.04,.20,.48), vec3(.40,.75,1.), light);
-    vec3 coast = mix(vec3(.23,.72,1.), vec3(.96,1.,1.), light);
-    tint = mix(sea, coast, land) + rim * vec3(.10,.23,.28);
+    vec3 sea = mix(vec3(.12,.31,.57), vec3(.39,.66,.91), light);
+    vec3 coast = mix(vec3(.32,.73,1.), vec3(.96,1.,1.), light);
+    tint = mix(sea, coast, land);
 
     vec2 delta = p.xy - pointer;
     float dist = length(delta);
@@ -53,7 +53,8 @@ export const vertexShader = `
     p.z += force * (.16 + wave * .05);
     tint = mix(tint, vec3(.85, .98, 1.), force * .48);
     gl_Position = projectionMatrix * viewMatrix * p;
-    diameter = pitch * mix(.32, .80, land) * (.54 + .46 * sqrt(n.z)) * (1. + force * .6);
+    // Taper individual dots where the globe curves away instead of merging into a lit rim.
+    diameter = pitch * mix(.245, .555, land) * sqrt(n.z) * (1. + force * .4);
     gl_PointSize = diameter + 1.;
   }
 `

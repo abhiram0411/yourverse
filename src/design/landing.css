@@ -58,7 +58,7 @@
 }
 .orb-stage {
   --globe: min(47vw, 75svh, 800px);
-  --word: calc(50% - var(--globe) * 0.375);
+  --word: calc(50% - var(--globe) * 0.392);
   position: relative;
   width: 100%;
   height: 100%;
@@ -84,14 +84,14 @@
 .orb-stage h1 span {
   position: absolute;
   width: var(--word);
-  height: min(15vw, 31%, 236px);
-  top: 15%;
-  left: -0.7%;
+  height: min(14vw, 31%, 222px);
+  top: 13%;
+  left: 0;
 }
 .orb-stage h1 span:last-child {
   top: auto;
-  bottom: 15%;
-  right: -0.6%;
+  bottom: 14%;
+  right: 0;
   left: auto;
 }
 .orb-stage h1 svg {
@@ -104,11 +104,14 @@
   transform-box: fill-box;
   transform-origin: center bottom;
   font:
-    900 230px 'Inter Variable',
-    Inter,
-    sans-serif;
-  letter-spacing: -0.055em;
+    italic 400 244px Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: normal;
   fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linejoin: round;
 }
 .orb-stage h1 rect {
   pointer-events: all;
@@ -140,10 +143,10 @@
   content: '';
   position: absolute;
   inset: 4.2%;
-  background: radial-gradient(88% 88% at 27% 16%, #397ec3, #114590 35%, #051633 68%, #030d25);
+  background: radial-gradient(88% 88% at 27% 16%, #143a6c, #0d2850 35%, #071936 68%, #041029);
   border-radius: 50%;
   box-shadow:
-    inset 0 0 18px 1px #77d5ff77,
+    inset 0 0 10px 1px #77d5ff42,
     0 30px 80px -28px #224e9952,
     0 0 80px 12px #8ecfff47;
 }
@@ -919,13 +922,13 @@
   .orb-stage h1 span:last-child {
     width: min(68cqw, 34svh);
     height: 30%;
-    top: -15%;
+    top: -19%;
     left: 0;
     right: auto;
   }
   .orb-stage h1 span:last-child {
     top: auto;
-    bottom: -15%;
+    bottom: -17%;
     right: 0;
     left: auto;
     width: min(78cqw, 39svh);

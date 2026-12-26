@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Vector2, Vector3, Points, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
-import { particles, vertexShader, fragmentShader, spacing } from './particles'
+import { particles, vertexShader, fragmentShader } from './particles'
 
 export type Gesture = {
   x: number
@@ -25,12 +25,15 @@ const speed = (2 * Math.PI) / 120
 
 function Globe({ gesture, onReady, onLost }: Props) {
   const globe = useRef<Points>(null)
-  const [geometry] = useState(() => {
-    const { xyz, land } = particles()
-    return new BufferGeometry()
+  const { gl, camera, size, invalidate } = useThree()
+  const bands = size.width < 436 ? 96 : 144
+  const { geometry, pitch } = useMemo(() => {
+    const { xyz, land, pitch } = particles(bands)
+    const geometry = new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(xyz, 3))
       .setAttribute('land', new Float32BufferAttribute(land, 1))
-  })
+    return { geometry, pitch }
+  }, [bands])
   const [material] = useState(
     () =>
       new ShaderMaterial({
@@ -47,7 +50,7 @@ function Globe({ gesture, onReady, onLost }: Props) {
       }),
   )
   const uniforms = material.uniforms
-  const { gl, camera, size, invalidate } = useThree()
+  useEffect(() => () => material.dispose(), [material])
   useEffect(() => {
     const el = gl.domElement
     const input = gesture.current
@@ -78,15 +81,14 @@ function Globe({ gesture, onReady, onLost }: Props) {
       input.redraw = undefined
       el.removeEventListener('webglcontextlost', onLost)
       geometry.dispose()
-      material.dispose()
     }
-  }, [gl, gesture, invalidate, geometry, material, onLost])
+  }, [gl, gesture, invalidate, geometry, onLost])
   useEffect(() => {
     camera.zoom = size.width / 2
     camera.updateProjectionMatrix()
-    uniforms.pitch.value = spacing * camera.zoom * gl.getPixelRatio()
+    uniforms.pitch.value = pitch * camera.zoom * gl.getPixelRatio()
     invalidate()
-  }, [camera, gl, size, uniforms, invalidate])
+  }, [camera, gl, size, uniforms, pitch, invalidate])
   const first = useRef(true)
   useFrame((_, delta) => {
     if (first.current) {
