@@ -1,0 +1,43 @@
+name: Check YourVerse before review
+on:
+  push:
+    branches: ['checks/ui12-design']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 3226ca1d56d56314608c1e9b6b481cd6e93f590d
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm audit
+        continue-on-error: true
+      - run: npx --no-install playwright install chromium
+      - run: npm run build && npm run test:release
+        env:
+          VITE_SITE_URL: https://yourverse-workspace.pages.dev
+      - run: |
+          npm run preview -- --port 4173 &
+          sleep 3
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          const b=await chromium.launch()
+          for(const width of [390,1366]){
+            const p=await b.newPage({viewport:{width,height:820}, reducedMotion:'reduce'})
+            await p.goto('http://localhost:4173')
+            await p.waitForTimeout(920)
+            async function frame(name,img){const data=img.toString("base64");for(let i=0;i<data.length;i+=10000)console.log("FRAME",name+width,i/10000,data.slice(i,i+10000))}
+            await frame("front",await p.screenshot({type:"jpeg",quality:86}))
+            await frame("chart",await p.locator(".guide").screenshot({type:"jpeg",quality:86,timeout:5000}))
+            console.log(await p.locator('link[rel="icon"]').evaluateAll(icons=>icons.map(i=>[i.href,i.sizes.value])))
+            console.log("overflow",width,await p.evaluate(()=>document.body.scrollWidth))
+          }
+          await b.close()
+          JS
