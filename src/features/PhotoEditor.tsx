@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent, type ReactNode } from 'react'
+import { Camera, Image, Link2, Type } from 'lucide-react'
 import { PhotoStack } from '../design'
 import { device, image } from '../api'
 import type { Entry } from '../model'
@@ -7,6 +8,7 @@ import { product } from './product'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
 import corePath from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url'
 import langFile from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'
+import './camera.css'
 
 export default function PhotoEditor({
   row,
@@ -14,12 +16,18 @@ export default function PhotoEditor({
   setPhoto,
   processing,
   price,
+  details,
+  shortcut,
+  children,
 }: {
   row: Entry
   patch: (data: Partial<Entry>) => void
   setPhoto: (v?: string) => void
   processing: (busy: boolean) => void
   price: (v: string) => void
+  details: boolean
+  shortcut: (key: 'title' | 'url', form: HTMLFormElement | null) => void
+  children: ReactNode
 }) {
   const [message, tell] = useState('')
   const [preview, show] = useState('')
@@ -89,7 +97,7 @@ export default function PhotoEditor({
           .current!.getContext('2d')!
           .drawImage(bitmap, 0, 0, original.current!.width, original.current!.height)
         reset()
-        if (row.garment) {
+        if (row.garment && details) {
           cut()
           scanning = true
         }
@@ -231,9 +239,73 @@ export default function PhotoEditor({
     }
   }
   const garment = !!row.garment
+  const quick = !!children
+  const editingCutout = !!preview && garment && details
+  const picker = {
+    type: 'file',
+    accept: 'image/jpeg,image/webp,image/png',
+    disabled: working,
+    onChange(e: ChangeEvent<HTMLInputElement>) {
+      const file = e.target.files?.[0]
+      if (file) void load(file)
+      e.target.value = ''
+    },
+  }
+  const remove = (
+    <button
+      type="button"
+      onClick={() => {
+        setPhoto(undefined)
+        show('')
+        saved('')
+        patch({ photo: undefined })
+        tell('')
+      }}
+    >
+      Remove photo
+    </button>
+  )
   return (
     <div className="stack wide">
-      {row.kind === 'wishes' && (
+      {quick || garment ? (
+        <div className="capture-choices" role="group" aria-label="Quick capture">
+          <label className="capture-file camera-pane">
+            {quick && preview && !editingCutout && <img src={preview} alt="Selected photo" />}
+            <span>
+              <Camera size={24} aria-hidden="true" />
+              {preview ? 'Retake' : 'Take a photo'}
+            </span>
+            <input {...picker} capture="environment" aria-label="Take a photo" />
+          </label>
+          <label className="capture-file">
+            <Image size={18} aria-hidden="true" />
+            Gallery
+            <input {...picker} aria-label="Photo" />
+          </label>
+          {quick && !preview && (
+            <>
+              <button type="button" onClick={(e) => shortcut('title', e.currentTarget.form)}>
+                <Type size={18} aria-hidden="true" />
+                Text
+              </button>
+              {!garment && (
+                <button type="button" onClick={(e) => shortcut('url', e.currentTarget.form)}>
+                  <Link2 size={18} aria-hidden="true" />
+                  Link
+                </button>
+              )}
+            </>
+          )}
+          {quick && preview && !working && remove}
+        </div>
+      ) : (
+        <label>
+          Photo
+          <input {...picker} aria-label="Photo" />
+        </label>
+      )}
+      {children}
+      {details && row.kind === 'wishes' && (
         <details>
           <summary>Import product details</summary>
           <p className="muted">
@@ -254,47 +326,18 @@ export default function PhotoEditor({
           </label>
         </details>
       )}
-      {garment && (
-        <label className="camera-action">
-          Take a photo
-          <input
-            type="file"
-            accept="image/jpeg,image/webp,image/png"
-            capture="environment"
-            disabled={working}
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void load(file)
-              e.target.value = ''
-            }}
-          />
-        </label>
+      {details && (
+        <small className="muted">
+          Up to 5 MiB.{' '}
+          {device
+            ? 'The optimized photo stays in this browser.'
+            : 'Only the optimized image uploads when you save.'}
+        </small>
       )}
-      <label>
-        {garment ? 'Photo from gallery' : 'Photo'}
-        <input
-          aria-label="Photo"
-          type="file"
-          accept="image/jpeg,image/webp,image/png"
-          disabled={working}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) void load(file)
-            e.target.value = ''
-          }}
-        />
-      </label>
-      <small className="muted">
-        Up to 5 MiB.{' '}
-        {device
-          ? 'The optimized photo stays in this browser.'
-          : 'Only the optimized image uploads when you save.'}
-      </small>
       <canvas hidden ref={original} />
-      <div className="cutout-frame" data-scanning={!!preview && garment && working}>
+      <div className="cutout-frame" hidden={!editingCutout} data-scanning={editingCutout && working}>
         <canvas
           className="mask-editor"
-          hidden={!preview || !garment}
           ref={canvas}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -312,7 +355,7 @@ export default function PhotoEditor({
           }}
         />
       </div>
-      {preview && garment ? (
+      {editingCutout ? (
         <>
           <div className="row">
             <button type="button" disabled={working} onClick={cut}>
@@ -346,13 +389,13 @@ export default function PhotoEditor({
           <small>Best with a plain background. Drag over the preview to correct the cutout.</small>
         </>
       ) : (
-        (preview || existing) && (
+        !quick && (preview || existing) && (
           <PhotoStack photos={[{ src: preview || existing, title: row.title || 'Selected image' }]} />
         )
       )}
-      {(preview || existing) && (
+      {(preview || existing) && (!quick || working || (details && row.kind === 'captures')) && (
         <div className="row">
-          {row.kind === 'captures' && !working && (
+          {details && row.kind === 'captures' && !working && (
             <button type="button" onClick={ocr}>
               Read text on device
             </button>
@@ -370,20 +413,7 @@ export default function PhotoEditor({
             >
               Cancel processing
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setPhoto(undefined)
-                show('')
-                saved('')
-                patch({ photo: undefined })
-                tell('')
-              }}
-            >
-              Remove photo
-            </button>
-          )}
+          ) : !quick && remove}
         </div>
       )}
       {message && <small role="status">{message}</small>}

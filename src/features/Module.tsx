@@ -1,6 +1,9 @@
 import { pageLabel } from '../contract'
 import { MealSearch, ExpenseBar, Trends } from './Insights'
 import { Cart, MemoryTools, memoryType } from './LibraryTools'
+import { ExerciseLibrary, RoutineSummary } from './Routines'
+import { Progress, SavedTime } from './Progress'
+import { RemindButton } from './RemindButton'
 import { SessionLog } from './WorkoutClock'
 import { duration, elapsed } from './activity'
 import './organizer.css'
@@ -40,7 +43,7 @@ import { searchText } from './search'
 const GarmentView = lazy(() => import('../design/GarmentView'))
 const descriptions = {
   Inbox: 'Keep the thought, link or screenshot until you decide where it belongs.',
-  Planner: 'Plan your day and keep reusable Before You Leave checklists.',
+  Planner: '',
   Calendar: 'Tasks, appointments, workouts and reminders in one schedule.',
   Notes: 'Write, pin and find your ideas.',
   Fitness: 'Plan your training week and record each set.',
@@ -146,6 +149,10 @@ function Settings({ ctx }: { ctx: Context }) {
           {rows.length} / 500 entries ·{' '}
           {rounded((session.media || []).reduce((n, r) => n + r.bytes, 0) / 1048576)} / 10 MiB photos
         </p>
+        <div className="storage-chart" role="group" aria-label="Settings trends">
+            <progress max="500" value={rows.length} aria-label="Entries used" />
+            <progress max={10*1048576} value={(session.media||[]).reduce((n,r)=>n+r.bytes,0)} aria-label="Photo storage used" />
+          </div>
         <small>
           {device
             ? 'Saved only in this browser. Export before clearing site data.'
@@ -176,8 +183,8 @@ function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d:
           <summary>Due now ({dueRows.length})</summary>
           {dueRows.map((r) => (
             <div className="between" key={r.id}>
-              <button className="ghost" onClick={() => select(r.day!)}>
-                {r.title} · {r.day}
+              <button className="ghost" onClick={() => r.day && scheduled(r) ? select(r.day) : ctx.edit(r)}>
+                {r.title}{r.day && ' · '+r.day}
               </button>
               <div className="row">
                 <button
@@ -430,11 +437,12 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
         </div>
         <div className="row">
           {r.pinned && <span className="pill">Pinned</span>}
-          {r.status && <span className="pill">{plan ? performance(r, rows) : r.status}</span>}
+          {r.status && <span className="pill">{plan ? performance(r, rows) : r.status==='Template'?'Routine':r.status}</span>}
           {locked(r) && <span className="pill">Locked</span>}
-          {r.priority && <span className="pill">{r.priority}</span>}
+          {r.priority && r.priority!=='Normal' && <span className="pill">{r.priority}</span>}
           {editable && (
             <>
+              <RemindButton ctx={ctx} row={r} />
               {' '}
               <button className="icon-btn ghost" aria-label={'Edit ' + r.title} onClick={() => edit(r)}>
                 <Pencil size={17} />
@@ -450,6 +458,7 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
           )}
         </div>
       </div>
+      {(['captures','wishes','discoveries'].includes(kind)||r.garment) && <SavedTime row={r} zone={ctx.profile.zone}/>}
       {r.garment && r.photo && (
         <button aria-pressed={model} onClick={() => showModel(!model)}>
           {model ? 'Show photo' : 'View in 3D'}
@@ -530,12 +539,13 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
       {kind === 'workouts' && r.status === 'Active' && (
         <>
           <SessionLog ctx={ctx} row={r} />
-          <RestTimer />
+          <RestTimer row={r} ctx={ctx} />
         </>
       )}
-      {!!sets.length && (
+      {kind==='workouts' && r.status==='Template' && <RoutineSummary ctx={ctx} row={r}/>}
+      {!!sets.length && r.status!=='Template' && (
         <div className="stack">
-          {r.status !== 'Template' && !plan && (
+          {!plan && (
             <ProgressRing
               label="Sets logged"
               value={sets.filter((s) => s.actual).length}
@@ -646,7 +656,11 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
           <button onClick={() => write([{ ...r, status: 'Consumed' }])}>Mark consumed</button>
         )}
         {kind === 'workouts' && r.status === 'Template' && (
-          <button onClick={() => reuse({ status: 'Active', day: today })}>Start workout</button>
+          rows.some(w=>resting(w)&&w.day===today)?<small>Undo today’s rest day to start this routine.</small>:
+          <button className="primary" disabled={ctx.busy} onClick={() => {
+            const next=blank('workouts',{title:r.title,status:'Active',day:today,units:r.units,sets:r.sets?.map(s=>({...s,actual:false}))})
+            void write([changeTag(changeTag(next,'muscle',mark(r,'muscle')),'started',String(Date.now()))])
+          }}>Start workout</button>
         )}
         {plan && performance(r, rows) !== 'Rest' && <PlanActions ctx={ctx} plan={r} />}
         {kind === 'workouts' && r.status === 'Active' && (
@@ -677,6 +691,7 @@ export default function Module({ ctx }: { ctx: Context }) {
             !mark(r, 'archive'),
         )
       : []
+  const [task,setTask]=useState('')
   const tabs =
     page === 'Notes'
       ? ['All', 'Pinned', 'Recent']
@@ -776,9 +791,13 @@ export default function Module({ ctx }: { ctx: Context }) {
       <div className="page-head">
         <div>
           <h1>{pageLabel(page)}</h1>
-          <p>{descriptions[page]}</p>
+          {descriptions[page] && <p>{descriptions[page]}</p>}
         </div>
         <div className="row">
+          {page==='Fitness' && <>
+            <button onClick={()=>add('workouts',{status:'Template',sets:[]})}>Create routine</button>
+            <ExerciseLibrary ctx={ctx}/>
+          </>}
           {['Calendar', 'Fitness'].includes(page) && <ToolButton ctx={ctx} name="Reminders" />}
           {page === 'Planner' && <button onClick={() => add('checklists')}>Add checklist</button>}
           {page === 'Nutrition' && (
@@ -816,7 +835,29 @@ export default function Module({ ctx }: { ctx: Context }) {
         <Settings ctx={ctx} />
       ) : (
         <>
-          {(page === 'Planner' || page === 'Fitness') && (
+          {page==='Planner' && <form className="quick-task" onSubmit={async e=>{
+            e.preventDefault()
+            const title=task.trim()
+            if(title && await ctx.write([blank('tasks',{title,done:false,priority:'Normal',repeat:'Never',day:tab==='Selected day'?day:tab==='Today'?today:undefined})])){
+              setTask('')
+              if(tab!=='Today'&&tab!=='Selected day') pick('All')
+              filter('')
+            }
+          }}>
+            <input aria-label="New task" placeholder="What needs doing?" maxLength={200} value={task} onChange={e=>setTask(e.target.value)} disabled={ctx.busy}/>
+            <button disabled={ctx.busy||!task.trim()} className="primary">Add</button>
+          </form>}
+          {page==='Planner' && <details className="task-week"><summary>Plan the week</summary>
+            <Week
+              ctx={ctx}
+              day={day}
+              select={(date) => {
+                select(date)
+                pick('Selected day')
+              }}
+            />
+          </details>}
+          {page==='Fitness' && (
             <Week
               ctx={ctx}
               day={day}
@@ -859,6 +900,7 @@ export default function Module({ ctx }: { ctx: Context }) {
             )}
           {page === 'Wardrobe' && <Wardrobe ctx={ctx} />}
           {['Nutrition', 'Finance'].includes(page) && <Summary ctx={ctx} day={day} select={select} />}
+          {!['Nutrition','Finance','Fitness','Planner'].includes(page)&& <Progress key={page} ctx={ctx} day={day}/>}
           {['Nutrition', 'Finance', 'Fitness'].includes(page) && (
             <Trends key={page} ctx={ctx} day={day} />
           )}
@@ -877,7 +919,7 @@ export default function Module({ ctx }: { ctx: Context }) {
               <div className="tabs">
                 {tabs.map((t) => (
                   <button key={t} aria-pressed={tab === t} onClick={() => pick(t)}>
-                    {t}
+                    {t==='Template'?'Routines':t}
                   </button>
                 ))}
               </div>
@@ -929,6 +971,7 @@ export default function Module({ ctx }: { ctx: Context }) {
               )}
             </div>
           )}
+          {page==='Planner' && <Progress ctx={ctx} day={today}/>}
           {visible.length > limit && <button onClick={() => more(limit + 24)}>Show more</button>}
         </>
       )}

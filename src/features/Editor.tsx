@@ -1,4 +1,5 @@
-import { muscles, stopTimer } from './activity'
+import { RoutineBuilder } from './Routines'
+import { stopTimer } from './activity'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useEffect, useState, lazy, Suspense } from 'react'
 import { pageLabel, pages } from '../contract'
@@ -12,7 +13,6 @@ import {
   parseMoney,
   modules,
   type Entry,
-  type SetLog,
 } from '../model'
 import { PanelFrame, type Context, type Panel } from '../workspace'
 import { linkDetails } from './product'
@@ -31,6 +31,17 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   const [loading, processing] = useState(false)
   const [pending, wait] = useState(false)
   const [photo, setPhoto] = useState<string>()
+  const quick =
+    !row.rev &&
+    !source &&
+    !row.url &&
+    !row.title &&
+    (kind === 'captures' ||
+      kind === 'wishes' ||
+      (kind === 'inventory' && !!row.garment) ||
+      (kind === 'discoveries' && !['Chat', 'Link'].includes(row.category || '')))
+  const [details, expand] = useState(false)
+  const [shortcut, selectShortcut] = useState<'title' | 'url'>()
   const [draft, set] = useState<Entry>(() => ({
     currency: profile.currency,
     units: profile.units,
@@ -49,7 +60,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         transactions: { status: 'Expense', category: 'General', day: today },
         inventory: { quantity: 1, unit: 'pcs', status: 'Available' },
         shows: { status: 'Want to watch', category: 'Movie' },
-        discoveries: { category: 'Useful Websites' },
+        discoveries: { category: quick ? undefined : 'Useful Websites' },
         budgets: { day: today.slice(0, 7) + '-01', title: 'Monthly budget' },
         notes: {},
         profiles: {},
@@ -169,7 +180,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       .join('\n') || '',
   )
   const [links, setLinks] = useState(row.items?.flatMap((i) => (i.item ? [i.item] : [])) || [])
-  const chat = kind === 'discoveries' && draft.category === 'Chat'
+  const collection = draft.category ?? (photo ? 'Screenshot' : draft.url ? 'Link' : 'Idea')
+  const chat = kind === 'discoveries' && collection === 'Chat'
   const showNotes = ['captures', 'discoveries', 'shows', 'wishes'].includes(kind)
   const extraNotes = !showNotes && kind !== 'notes'
   const photoFirst =
@@ -249,12 +261,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
     </>
   )
   const sets = draft.sets || []
-  const plan = kind === 'workouts' && draft.status === 'Planned'
-  const actual = kind === 'workouts' && !!mark(row, 'plan')
   const folders = noteFolders(rows)
-  function update(i: number, value: Partial<SetLog>) {
-    patch({ sets: sets.map((s, j) => (i === j ? { ...s, ...value } : s)) })
-  }
   async function submit() {
     if (saving.current) return
     if (autosave === 'Saved' && !manual) {
@@ -291,6 +298,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       if (kind === 'discoveries' && !result.title && (photo || result.url))
         result.title = result.url ? new URL(result.url).hostname : 'Screenshot ' + today + ' ' + ctx.time
       if (kind === 'captures' && !result.title && photo) result.title = 'Photo ' + today + ' ' + ctx.time
+      if (kind === 'wishes' && !result.title && photo) result.title = 'Wish ' + today + ' ' + ctx.time
+      if (quick && kind === 'discoveries') result.category = collection
       if (kind === 'drinks' && result.category === 'Water') result.title = 'Water'
       if (kind === 'inventory' && result.garment && !result.title && (photo || draft.photo))
         result.title =
@@ -308,6 +317,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             .slice(0, 200)
       }
       if ((draft.tags?.length || 0) > 500) throw Error('Shorten the tags or folder name.')
+      if (quick && !details && !result.title)
+        throw Error('Choose a photo or use Text to enter a title.')
       if (!result.title) throw Error('Enter a title.')
       if (row.day !== result.day || row.clock !== result.clock) {
         result.dismissed = false
@@ -327,9 +338,14 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
       if (kind === 'workouts') {
         if (result.status !== 'Active' && mark(result, 'started'))
           result.tags = stopTimer(result, Date.now()).tags
-        if (result.day && rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day))
+        if (result.status !== 'Active') result.tags = changeTag(result, 'restUntil', '').tags
+        if (result.status !== 'Template' && result.day && rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day))
           throw Error('Undo the rest day in Fitness before adding a workout.')
         if (sets.some((s) => !s.exercise.trim())) throw Error('Enter an exercise for each set.')
+        if (sets.some(s => s.exercise.trim().length > 100 || (s.note?.length ?? 0) > 180 ||
+          (s.muscle?.length ?? 0) > 40 || (s.equipment?.length ?? 0) > 40 ||
+          (s.rest != null && (!Number.isInteger(s.rest) || s.rest < 0 || s.rest > 600))))
+          throw Error('Check the exercise names, notes and rest times.')
         if (sets.length > 100) throw Error('Keep each session to 100 sets or fewer.')
         if (!sets.length) throw Error('Add a set first.')
         if (result.status === 'Template') {
@@ -343,7 +359,10 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
           ...s,
           weight: Number.isFinite(s.weight) ? s.weight : 0,
           actual: !planned && s.actual,
+          exercise: s.exercise.trim(),
         }))
+        if (new TextEncoder().encode(JSON.stringify(result)).length > 24576)
+          throw Error('Shorten the notes or split this workout into two routines.')
       }
       if (kind === 'transactions' || kind === 'budgets') result.amount = parseMoney(amount)
       if (kind === 'wishes') {
@@ -402,59 +421,81 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         )}
       </PanelFrame>
     )
+  if (kind === 'workouts') {
+    const routine = draft.status === 'Template'
+    return (
+      <PanelFrame title={routine ? (row.rev ? 'Edit routine' : 'Create routine') : title} ctx={{...ctx,close}}>
+        <form className="routine-form stack" onSubmit={e=>{e.preventDefault(); void submit()}}>
+          <RoutineBuilder ctx={ctx} draft={draft} row={row} patch={patch} />
+          <details><summary>Notes and tags</summary>
+            {text('notes','Notes')}
+            <label>Tags<input value={plainTags(draft)} onChange={e=>patch({tags:editTags(draft,e.target.value)})}/></label>
+          </details>
+          {error && <div className="error" role="alert">{error}</div>}
+          <div className="row routine-save">
+            <button type="button" onClick={close}>Cancel</button>
+            <button className="primary" disabled={pending || ctx.busy}>{pending ? 'Saving…' : routine ? 'Save routine' : 'Save'}</button>
+          </div>
+        </form>
+      </PanelFrame>
+    )
+  }
   const photoEditor = (
     <Suspense fallback={<small>Preparing image editor…</small>}>
-      <PhotoEditor price={cost} processing={processing} row={draft} setPhoto={setPhoto} patch={patch} />
+      <PhotoEditor
+        price={cost}
+        processing={processing}
+        row={draft}
+        setPhoto={setPhoto}
+        patch={patch}
+        details={!quick || details}
+        shortcut={(key, form) => {
+          selectShortcut(key)
+          requestAnimationFrame(() =>
+            form?.querySelector<HTMLInputElement>('input[name=' + key + ']')?.focus(),
+          )
+        }}
+      >
+        {quick && (
+          <>
+            {(details || shortcut === 'title' || draft.title) && field('title', 'Title')}
+            {kind !== 'inventory' &&
+              (details || shortcut === 'url' || draft.url) &&
+              field('url', 'URL', 'url')}
+            {text('reason', 'Why I saved this')}
+            <button
+              type="button"
+              className="capture-details ghost"
+              aria-expanded={details}
+              aria-controls="capture-fields"
+              onClick={() => expand(!details)}
+            >
+              {details ? 'Fewer details' : 'More details'}
+            </button>
+          </>
+        )}
+      </PhotoEditor>
     </Suspense>
   )
   return (
     <PanelFrame title={title} ctx={{ ...ctx, close }}>
       <form
-        className="stack"
+        className={quick ? 'stack quick-entry' : 'stack'}
+        onInvalidCapture={() => {
+          if (quick) expand(true)
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
         }}
       >
-        {kind === 'captures' && !row.rev && (
-          <div className="capture-choices" role="group" aria-label="Quick capture">
-            <button
-              type="button"
-              onClick={(e) =>
-                e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=title]')?.focus()
-              }
-            >
-              Text
-            </button>
-            <button
-              type="button"
-              onClick={(e) =>
-                e.currentTarget.form?.querySelector<HTMLInputElement>('input[name=url]')?.focus()
-              }
-            >
-              Link
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                const file = e.currentTarget.form?.querySelector<HTMLInputElement>('input[type=file]')
-                if (file) file.click()
-                else fail('Image editor is loading. Try the Photo field in a moment.')
-              }}
-            >
-              Photo or screenshot
-            </button>
-          </div>
-        )}
+        {quick && photoEditor}
         {source && (
           <p className="source-info">
             From Inbox · {source.title}. The original stays there until you save.
           </p>
         )}
-        {kind === 'captures' && !row.rev && (
-          <p className="source-info">Save to Inbox now. Choose where it belongs later.</p>
-        )}
-        <div className="fields">
+        <div className="fields" id={quick ? 'capture-fields' : undefined} hidden={quick && !details}>
           {kind === 'profiles' ? (
             <>
               {field('title', 'Display name', 'text', true, true)}
@@ -495,7 +536,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             <>
               {linkFirst && (
                 <>
-                  {field('url', 'URL', 'url', false, true)}
+                  {!quick && field('url', 'URL', 'url', false, true)}
                   {link ? (
                     <div className="wide link-preview">
                       <strong>{link.hostname}</strong>
@@ -531,8 +572,9 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   )}
                 </>
               )}
-              {photoFirst && photoEditor}
-              {kind !== 'budgets' &&
+              {!quick && photoFirst && photoEditor}
+              {!quick &&
+                kind !== 'budgets' &&
                 !(kind === 'drinks' && draft.category === 'Water') &&
                 field(
                   'title',
@@ -546,11 +588,14 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   true,
                 )}
               {kind === 'tasks' && (
-                <>
+                <details className="wide" open={!!row.day}>
+                  <summary>Schedule and details</summary>
+                  <div className="fields">
                   {dated('Due date', false)}
                   {pick('priority', 'Priority', ['Normal', 'High', 'Low'])}
                   {pick('repeat', 'Repeat', ['Never', 'Daily', 'Weekly', 'Monthly'])}
-                </>
+                  </div>
+                </details>
               )}
               {kind === 'events' && (
                 <>
@@ -598,133 +643,6 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                         {r.title}
                       </label>
                     ))}
-                </>
-              )}
-              {kind === 'workouts' && (
-                <>
-                  {actual && draft.status === 'Active' ? (
-                    <p className="wide">Check each set you performed, then finish the session.</p>
-                  ) : actual ? (
-                    <p className="wide">
-                      Record only what you performed. Enter 0 for an unweighted exercise.
-                    </p>
-                  ) : row.status === 'Planned' ? (
-                    <p className="wide">Enter your exercise names. Targets are optional.</p>
-                  ) : (
-                    pick('status', 'Status', ['Active', 'Template', 'Planned', 'Completed'])
-                  )}
-                  <label>
-                    Muscle group
-                    <select
-                      value={mark(draft, 'muscle')}
-                      onChange={(e) => patch(changeTag(draft, 'muscle', e.target.value))}
-                    >
-                      <option value="">Choose a focus</option>
-                      {muscles.map((m) => (
-                        <option key={m}>{m}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {pick('units', 'Weight units', ['kg', 'lb'])}
-                  {actual ? <p>{draft.day}</p> : draft.status !== 'Template' && dated()}
-                  {sets.map((s, i) => {
-                    const needsValues = !plan && (s.actual || draft.status === 'Template')
-                    const prev = rows
-                      .filter(
-                        (r) => r.kind === 'workouts' && r.status === 'Completed' && r.id !== row.id,
-                      )
-                      .sort((a, b) => (b.day || '').localeCompare(a.day || ''))
-                      .find((r) =>
-                        r.sets?.some(
-                          (p) => p.exercise.toLowerCase() === s.exercise.toLowerCase() && p.actual,
-                        ),
-                      )
-                    const last = prev?.sets?.filter(
-                      (p) => p.actual && p.exercise.toLowerCase() === s.exercise.toLowerCase(),
-                    )
-                    return (
-                      <div className="card fields wide" key={i}>
-                        <label className="wide">
-                          Exercise {i + 1}
-                          <input
-                            required
-                            maxLength={100}
-                            value={s.exercise}
-                            onChange={(e) => update(i, { exercise: e.target.value })}
-                          />
-                        </label>
-                        <label>
-                          Reps {i + 1}
-                          {!needsValues && ' (optional)'}
-                          <input
-                            type="number"
-                            min="1"
-                            max="10000"
-                            value={s.reps || ''}
-                            required={needsValues}
-                            onChange={(e) => update(i, { reps: Number(e.target.value) })}
-                          />
-                        </label>
-                        <label>
-                          {actual
-                            ? 'Weight ' + (i + 1) + ' (' + draft.units + ')'
-                            : 'Weight (' + draft.units + ') ' + (i + 1)}
-                          {!needsValues && ' (optional)'}
-                          <input
-                            type="number"
-                            min="0"
-                            max="5000"
-                            step="0.01"
-                            value={Number.isFinite(s.weight) ? s.weight : ''}
-                            required={needsValues}
-                            onChange={(e) =>
-                              update(i, { weight: e.target.value === '' ? NaN : Number(e.target.value) })
-                            }
-                          />
-                        </label>
-                        {last && (
-                          <small className="wide muted">
-                            Previous ·{' '}
-                            {last.map((p) => p.reps + ' × ' + p.weight + ' ' + prev?.units).join(', ')}
-                          </small>
-                        )}
-                        {['Active', 'Completed'].includes(draft.status!) && (
-                          <label className="check">
-                            <input
-                              type="checkbox"
-                              checked={s.actual}
-                              onChange={(e) => update(i, { actual: e.target.checked })}
-                            />
-                            Performed
-                          </label>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => patch({ sets: sets.filter((_, j) => j !== i) })}
-                        >
-                          Remove set
-                        </button>
-                      </div>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patch({
-                        sets: [
-                          ...sets,
-                          {
-                            exercise: actual || plan ? '' : sets.at(-1)?.exercise || '',
-                            weight: NaN,
-                            reps: 0,
-                            actual: true,
-                          },
-                        ],
-                      })
-                    }
-                  >
-                    Add set
-                  </button>
                 </>
               )}
               {kind === 'foods' && (
@@ -903,7 +821,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                     <input
                       list="memory-types"
                       required
-                      value={draft.category || ''}
+                      value={collection}
                       maxLength={100}
                       onChange={(e) => patch({ category: e.target.value })}
                     />
@@ -915,12 +833,13 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                       ),
                     )}
                   </datalist>
-                  {(draft.location || !['Chat', 'Screenshot', 'Link'].includes(draft.category || '')) &&
+                  {(draft.location || !['Chat', 'Screenshot', 'Link'].includes(collection)) &&
                     field('location', 'Location')}
                   {chat && text('notes', 'Chat text')}
                 </>
               )}
-              {!linkFirst &&
+              {!quick &&
+                !linkFirst &&
                 (['captures', 'discoveries'].includes(kind) || draft.url) &&
                 field('url', 'URL', 'url', false, true)}
               {kind === 'wishes' && !['Purchased', 'Archived'].includes(draft.status || '') && (
@@ -938,7 +857,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   Prices and availability can change. Check the store before buying.
                 </small>
               )}
-              {(['captures', 'wishes', 'shows', 'discoveries'].includes(kind) || draft.reason) &&
+              {!quick &&
+                (showNotes || draft.garment || draft.reason) &&
                 text('reason', 'Why I saved this')}
               {showNotes && !chat && text('notes', 'Notes')}
               {!['drinks', 'budgets'].includes(kind) && (
@@ -988,7 +908,8 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   </div>
                 </details>
               )}
-              {!photoFirst &&
+              {!quick &&
+                !photoFirst &&
                 (draft.photo ||
                   [
                     'inventory',

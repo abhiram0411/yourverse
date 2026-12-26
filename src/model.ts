@@ -40,7 +40,17 @@ export const mainKind = (page: Page) =>
   page === 'Wardrobe'
     ? 'inventory'
     : ((Object.keys(modules) as Kind[]).find((k) => modules[k] === page) ?? 'captures')
-export type SetLog = { exercise: string; reps: number; weight: number; actual: boolean }
+export type SetLog = {
+  exercise: string
+  reps: number
+  weight: number
+  actual: boolean
+  // Exercise-level details live on the first set in each group in the existing JSON column.
+  rest?: number
+  note?: string
+  muscle?: string
+  equipment?: string
+}
 export type Check = { text: string; done: boolean; item?: string }
 export interface Entry {
   kind: Kind

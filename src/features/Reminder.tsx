@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { mark } from '../organize'
 import { useNotice } from './WorkoutClock'
 import { preferences, schedules } from '../preferences'
 import type { Context } from '../workspace'
@@ -44,18 +45,18 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
     }
   }, [])
   const enabled = !!profile.reminders && options.alerts === 'yes'
-  const scheduled = due.filter((r) => r.day === today || r.snooze)
+  const scheduled = due.filter((r) => r.day === today || r.snooze || mark(r,'remindAt'))
   const key =
     scheduled
-      .map((r) => [r.id, r.day, r.clock, r.snooze].join('/'))
+      .map((r) => [r.id, r.day, r.clock, r.snooze, mark(r,'remindAt')].join('/'))
       .sort()
       .join(',') +
     meals.join(',') +
     (meals.length ? today + time : '')
   const [dismissed, dismiss] = useState('')
   const shown = !!profile.reminders && !!key && key !== dismissed
-  useNotice(enabled && shown, 'vyra-due', 'You have a reminder in your workspace.', false, key)
-  useNotice(enabled && update, 'vyra-update', 'An app update is ready.')
+  useNotice(enabled && shown, 'yourverse-due', 'You have a reminder in your workspace.', false, key)
+  useNotice(enabled && update, 'yourverse-update', 'An app update is ready.')
   if (!shown && !update) return null
   const meal = meals[0]
   return (

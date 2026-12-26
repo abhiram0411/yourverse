@@ -1,5 +1,5 @@
 import { due, modules, type Entry } from './model'
-import { agendaRows } from './organize'
+import { agendaRows, mark } from './organize'
 
 export const currencies = ['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD']
 export const targets = { calories: 'Calories (kcal)', protein: 'Protein (g)', water: 'Water (ml)' }
@@ -61,6 +61,10 @@ export function reminders(rows: Entry[], profile: Entry, today: string, time: st
   const options = preferences(profile)
   return agendaRows(rows).filter((r) => {
     if (profile.hidden?.includes(modules[r.kind])) return false
+    const explicit = Number(mark(r, 'remindAt'))
+    if (explicit > 0) return !r.done && !r.dismissed && !mark(r,'archive') &&
+      !['Completed','Purchased','Archived'].includes(r.status || '') &&
+      Math.max(explicit, r.snooze ? Date.parse(r.snooze) : 0) <= Date.now()
     const key = scheduleKey[r.kind]
     if (key && options[key] === 'off') return false
     const clock = (key && options[key]) || r.clock

@@ -15,9 +15,11 @@ type Key =
   | 'cart'
   | 'muscle'
   | 'started'
+  | 'restUntil'
+  | 'remindAt'
   | 'elapsed'
 const marker =
-  /(?:^|\s)@vyra:(locked|rest|skipped|plan|folder|link|archive|imported|stock|cart|muscle|started|elapsed)=([^\s]+)/g
+  /(?:^|\s)@vyra:(locked|rest|skipped|plan|folder|link|archive|imported|stock|cart|muscle|started|elapsed|restUntil|remindAt)=([^\s]+)/g
 export function mark(row: Entry, key: Key) {
   for (const [, name, value] of (row.tags || '').matchAll(marker)) {
     if (key === name) {

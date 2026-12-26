@@ -1,0 +1,58 @@
+.exercise-thumb {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #eef4fb;
+  color: #173865;
+  border: 1px solid var(--border);
+}
+.muscle-map {
+  --exercise-body: color-mix(in srgb, var(--muted) 42%, var(--surface));
+  display: block;
+  width: min(100%, 210px);
+  height: auto;
+  margin-inline: auto;
+}
+.exercise-demo {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.exercise-film {
+  position: relative;
+  aspect-ratio: 8 / 5;
+  background: #eef4fb;
+}
+.exercise-film :is(canvas, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.exercise-transport {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 6px;
+}
+.exercise-transport button {
+  padding: 0;
+  border-color: transparent;
+  color: var(--accent);
+}
+.exercise-transport input[type='range'] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
