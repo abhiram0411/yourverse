@@ -19,10 +19,12 @@ export function PhonePush({ userId }: { userId?: string }) {
     void Promise.all([
       navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()),
       import('../hosted').then((host) => host.phonePublicKey()),
-    ]).then(([subscription,key]) => {
+    ])
+      .then(async ([subscription, key]) => {
+        const connected = subscription && (await (await import('../hosted')).phoneConnected(subscription))
         if (live) {
           setKey(key)
-          setSubscribed(!!subscription)
+          setSubscribed(!!connected)
         }
       })
       .catch(() => {
@@ -31,7 +33,7 @@ export function PhonePush({ userId }: { userId?: string }) {
     return () => {
       live = false
     }
-  }, [available])
+  }, [available, userId])
   if (!available || !userId) return null
   if (!publicKey) return <small>{status || 'Checking background alerts…'}</small>
   async function change(owner: string, key: string) {
@@ -51,6 +53,10 @@ export function PhonePush({ userId }: { userId?: string }) {
         const bytes = Uint8Array.from(atob(key.replaceAll('-', '+').replaceAll('_', '/')), (c) =>
           c.charCodeAt(0),
         )
+        // A browser subscription can survive a session expiring on a shared phone.
+        // Never reuse an endpoint that belongs to a different account.
+        const existing = await reg.pushManager.getSubscription()
+        if (existing && !(await host.phoneConnected(existing))) await existing.unsubscribe()
         const sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: bytes,

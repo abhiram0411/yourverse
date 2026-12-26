@@ -87,6 +87,12 @@ export async function phonePublicKey(): Promise<string> {
   return data
 }
 
+export async function phoneConnected(sub: PushSubscription) {
+  const { data, error } = await db().rpc('phone_connected', { device_endpoint: sub.endpoint })
+  check(error)
+  return data === true
+}
+
 export async function registerPush(owner: string, sub: PushSubscription) {
   if ((await session())?.user.id !== owner) throw new SignInRequired()
   check((await db().rpc('update_phone', { subscription: sub.toJSON(), disconnect: false })).error)
