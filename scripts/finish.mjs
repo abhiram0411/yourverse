@@ -20,6 +20,7 @@ const html = read('/index.html').toString()
 const files = [
   '/icon.svg',
   '/icon-192.png',
+  '/yourverse-tab-32.png',
   '/icon-512.png',
   '/manifest.webmanifest',
   '/theme.js',
@@ -41,7 +42,7 @@ const headers = [
   '/*',
   "  Content-Security-Policy: default-src 'self'; connect-src 'self' data: " +
     db +
-    "; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+    "; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: no-referrer',
   '  X-Frame-Options: DENY',

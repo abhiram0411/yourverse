@@ -440,10 +440,10 @@ export function Home(props: HomeProps) {
                 <div key={mod} className={'summary summary-' + mod}>
                   {arrange && (
                     <div className="arrange">
-                      <span>{mod}</span>
+                      <span>{pageLabel(mod)}</span>
                       <button
                         className="icon-btn"
-                        aria-label={'Move ' + mod + ' up'}
+                        aria-label={'Move ' + pageLabel(mod) + ' up'}
                         disabled={same[0] === mod}
                         onClick={() => move(mod, -1)}
                       >
@@ -451,7 +451,7 @@ export function Home(props: HomeProps) {
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label={'Move ' + mod + ' down'}
+                        aria-label={'Move ' + pageLabel(mod) + ' down'}
                         disabled={same.at(-1) === mod}
                         onClick={() => move(mod, 1)}
                       >
@@ -459,7 +459,7 @@ export function Home(props: HomeProps) {
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label={'Pin ' + mod}
+                        aria-label={'Pin ' + pageLabel(mod)}
                         aria-pressed={pins.includes(mod)}
                         disabled={hidden.includes(mod)}
                         onClick={() => saveLayout({ ...layout, pins: toggleSlot(pins, mod) })}
@@ -468,7 +468,7 @@ export function Home(props: HomeProps) {
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label={(hidden.includes(mod) ? 'Show ' : 'Hide ') + mod}
+                        aria-label={(hidden.includes(mod) ? 'Show ' : 'Hide ') + pageLabel(mod)}
                         onClick={() => saveLayout({ ...layout, hidden: toggleSlot(hidden, mod) })}
                       >
                         {hidden.includes(mod) ? <EyeOff /> : <Eye />}

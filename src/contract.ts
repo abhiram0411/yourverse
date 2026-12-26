@@ -16,7 +16,10 @@ export const pages = [
   'Settings',
 ] as const
 export type Page = (typeof pages)[number]
-export const pageLabel = (page: Page) => (page === 'Collections' ? 'Supermemory' : page)
+// Stored layout and profile preferences still refer to the original module IDs.
+export const pageLabel = (page: Page) =>
+  page === 'Collections' ? 'Supermemory' : page === 'Planner' ? 'Tasks' : page
+export const pagePath = (page: Page) => (page === 'Planner' ? 'tasks' : page.toLowerCase())
 export interface Appearance {
   dark: boolean
   reduced: boolean

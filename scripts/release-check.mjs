@@ -18,6 +18,10 @@ if (publicSite) {
   const website = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
   assert.equal(website.publisher.logo, landing + 'icon-512.png')
   assert(html.includes('rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"'))
+  assert(html.includes('rel="icon" type="image/png" sizes="32x32" href="/yourverse-tab-32.png"'))
+  const tabIcon = readFileSync('dist/yourverse-tab-32.png')
+  assert.equal(tabIcon.readUInt32BE(16), 32)
+  assert.equal(tabIcon.readUInt32BE(20), 32)
   for (const size of [192, 512]) {
     const png = readFileSync(`dist/icon-${size}.png`)
     assert.equal(png.readUInt32BE(16), size)

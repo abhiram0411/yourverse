@@ -8,8 +8,9 @@ import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
 import { appleEnabled, browserOption, device, emailEnabled, googleEnabled, requestEmailLink } from '../api'
-import { ModuleExplorer } from './ModuleExplorer'
+import { ModuleExplorer, moduleAnchor } from './ModuleExplorer'
 import { Orb } from './Orb'
+import { WeekSample } from './WeekSample'
 import { useJourney } from './journey'
 import './landing.css'
 
@@ -111,7 +112,7 @@ function Connections() {
             <p aria-live="polite" aria-atomic="true">
               {target ? (
                 <>
-                  Suggested module <Link to={'#tool-' + target}>{pageLabel(target)}</Link>
+                  Suggested module <Link to={'#' + moduleAnchor(target)}>{pageLabel(target)}</Link>
                 </>
               ) : (
                 'Enter a thought to see a suggestion.'
@@ -125,7 +126,7 @@ function Connections() {
               <ol aria-label="Steps for this example" className="story-steps">
                 {steps.map(([page, action]) => (
                   <li key={action}>
-                    <Link to={'#tool-' + page}>{action}</Link>
+                    <Link to={'#' + moduleAnchor(page)}>{action}</Link>
                   </li>
                 ))}
               </ol>
@@ -140,23 +141,7 @@ function Connections() {
 function Guide({ start }: { start: () => void }) {
   return (
     <>
-      <section className="guide" aria-labelledby="guide-title">
-        <h2 id="guide-title">From a thought to a plan.</h2>
-        <ol>
-          <li>
-            <h3>Save it</h3>
-            <p>Drop a link or a quick note in your inbox while it’s still on your mind.</p>
-          </li>
-          <li>
-            <h3>Give it a home</h3>
-            <p>Pick a module for it. Keep the café in Collections and the dinner date in Calendar.</p>
-          </li>
-          <li>
-            <h3>Come back to it</h3>
-            <p>Search your workspace for the café when it’s time to book a table.</p>
-          </li>
-        </ol>
-      </section>
+      <WeekSample />
       <section id="faq" className="faq" aria-labelledby="questions">
         <h2 id="questions">Questions</h2>
         <div>

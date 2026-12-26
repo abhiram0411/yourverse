@@ -11,6 +11,8 @@ type Sample = {
   entries: [string, string][]
 }
 
+export const moduleAnchor = (page: Page) => 'tool-' + (page === 'Planner' ? 'Tasks' : page)
+
 // The public preview has its own examples and never reads a workspace.
 const samples: Sample[] = [
   {
@@ -158,7 +160,8 @@ export function ModuleExplorer() {
   }
   // A repeated visit to the same suggestion should also restore its example.
   useLayoutEffect(() => {
-    const index = samples.findIndex(({ page }) => location.hash === '#tool-' + page)
+    const hash = location.hash === '#tool-Planner' ? '#tool-Tasks' : location.hash
+    const index = samples.findIndex(({ page }) => hash === '#' + moduleAnchor(page))
     if (index < 0) return
     choose(index)
     book.current?.focus({ preventScroll: true })
@@ -183,7 +186,7 @@ export function ModuleExplorer() {
           return (
             <button
               key={name}
-              id={'tool-' + name}
+              id={moduleAnchor(name)}
               aria-pressed={choice === i}
               data-preview={current === i}
               aria-controls="module-sample"

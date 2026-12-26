@@ -1,0 +1,226 @@
+.week-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 26px;
+}
+.week-intro p {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-weight: 540;
+}
+.week-metrics {
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.week-metrics button {
+  flex: 1 0 auto;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  padding-inline: clamp(12px, 1.4vw, 24px);
+}
+.week-metrics button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.week-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: clamp(70px, 7vw, 112px);
+  align-items: center;
+  margin-top: clamp(44px, 5vw, 80px);
+  font-variant-numeric: tabular-nums;
+}
+.week-readout {
+  display: grid;
+  gap: 24px;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.3vw, 1.25rem);
+}
+.week-value strong {
+  display: block;
+  color: var(--text);
+  font-size: min(6.5vw, 6.25rem);
+  font-weight: 580;
+  letter-spacing: -0.068em;
+  line-height: 1.1;
+  margin: 5px 0;
+}
+.week-totals {
+  display: grid;
+  max-width: 236px;
+}
+.week-totals > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  background: transparent;
+  padding: 0 6px;
+  border: 0;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.week-totals b {
+  color: var(--text);
+  font-weight: 600;
+  margin-left: auto;
+}
+.week-totals > *::before {
+  content: '';
+  width: 22px;
+  border-top: 3px solid var(--accent);
+}
+.week-totals button::before {
+  border-top: 2px dashed var(--muted);
+}
+.week-totals button[aria-pressed='false']::before {
+  border-color: var(--border);
+}
+.week-totals button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.week-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: clamp(192px, 18vw, 288px);
+  margin-bottom: 42px;
+}
+.week-plot svg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  pointer-events: none;
+}
+.week-axis {
+  position: absolute;
+  left: -4.15rem;
+  right: 0;
+  translate: 0 -50%;
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--muted);
+  text-align: right;
+  font-size: 0.85rem;
+}
+.week-axis::after {
+  content: '';
+  border-top: 1px dashed var(--border);
+}
+.week-plot button,
+.week-plot button:hover:not(:disabled) {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+}
+.week-plot button::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -44px;
+}
+.week-plot button span {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(0.8rem, 1.2vw, 1rem);
+}
+.week-plot i {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+.week-plot button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(transparent, var(--accent));
+}
+.week-plot [aria-pressed='true'] i {
+  background: var(--accent);
+  border-color: var(--surface);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+  scale: 1.25;
+}
+.week-plot [aria-pressed='true'] span {
+  color: var(--accent);
+  font-weight: 720;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-quiet='false'] .week-plot i {
+    transition:
+      scale 180ms var(--motion-exit),
+      box-shadow 180ms;
+  }
+}
+@media (max-width: 760px) {
+  .week-analysis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    margin-top: 28px;
+  }
+  .week-readout {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  .week-value strong {
+    font-size: min(11vw, 3.75rem);
+  }
+  .week-totals > * {
+    padding: 0;
+    font-size: 0.83rem;
+    gap: 6px;
+  }
+  .week-totals > *::before {
+    width: 13px;
+  }
+  .week-plot {
+    margin-left: 3.25rem;
+    height: 164px;
+  }
+  .week-axis {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 480px) {
+  .week-metrics {
+    width: 100%;
+  }
+  .week-metrics button {
+    padding-inline: 4px;
+    font-size: 0.83rem;
+  }
+  .week-metrics svg {
+    display: none;
+  }
+  .week-plot button span {
+    font-size: 0.75rem;
+  }
+  .week-totals > * {
+    font-size: 0.78rem;
+  }
+}

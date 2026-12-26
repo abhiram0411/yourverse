@@ -1,7 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { pageLabel, pages, type Page, type Appearance } from './contract'
+import { pageLabel, pagePath, pages, type Page, type Appearance } from './contract'
 import { reminders } from './preferences'
 import { ActiveClock } from './features/WorkoutClock'
 import { Reminder } from './features/Reminder'
@@ -86,10 +86,10 @@ export default function Workspace(props: Props) {
   const cache = useQueryClient()
   const path = useLocation().pathname.split('/')[2]?.toLowerCase()
   const enabled = pages.filter((p) => !profile.hidden?.includes(p))
-  const page = enabled.find((p) => p.toLowerCase() === path) || 'Home'
+  const page = enabled.find((p) => pagePath(p) === (path === 'planner' ? 'tasks' : path)) || 'Home'
   const navigate = useNavigate()
   const go = (p: Page) => {
-    navigate('/app/' + p.toLowerCase())
+    navigate('/app/' + pagePath(p))
     window.scrollTo(0, 0)
   }
   const { today, time } = localTime(profile.zone!, now)
@@ -125,7 +125,7 @@ export default function Workspace(props: Props) {
   useEffect(() => {
     document.title = pageLabel(page) + ' · YourVerse'
     return () => {
-      document.title = 'YourVerse — Personal Planner and Life Organizer'
+      document.title = 'YourVerse — Personal Tasks and Life Organizer'
     }
   }, [page])
   async function write(changes: Entry[], purchase?: { op: string; retry: boolean }) {
