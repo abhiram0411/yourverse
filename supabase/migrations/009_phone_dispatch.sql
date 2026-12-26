@@ -4,6 +4,7 @@ create table vyra.phone_server (
   project_url text check(project_url ~ '^https://[a-z0-9]+[.]supabase[.]co$'),
   public_key text check(public_key ~ '^[A-Za-z0-9_-]{87}$'),
   key_id uuid,
+  initialized boolean not null default false,
   check ((public_key is null) = (key_id is null))
 );
 insert into vyra.phone_server default values;

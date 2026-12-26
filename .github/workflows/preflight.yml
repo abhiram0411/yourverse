@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: c7b078f90036361cf5b8931a11ef6c2c14138537
+          ref: 0f03c8696cc5ed052e0a47d66ebcbcac554e5383
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -38,10 +38,13 @@ jobs:
           if(!response.ok) throw Error('existing site not reachable')
           const html=await response.text()
           const bundles=Array.from(html.matchAll(/(?:href|src)="(\/assets\/[-_.a-zA-Z0-9]+\.js)"/g),m=>m[1])
-          const data=(await Promise.all(bundles.map(async path=>(await fetch(origin+path,{redirect:'error'})).text()))).join('\n')
+          const entry=(await Promise.all(bundles.map(async path=>(await fetch(origin+path,{redirect:'error'})).text()))).join('\n')
+          const hosted=[...new Set(Array.from(entry.matchAll(/(?:\/assets\/|\.\/|["'])((?:hosted|workspace)-[A-Za-z0-9_-]+\.js)/g),m=>m[1]))]
+          const data=entry+(await Promise.all(hosted.map(async name=>(await fetch(origin+'/assets/'+name,{redirect:'error'})).text()))).join('\n')
+          console.log('Public entry files',bundles.length,'workspace files',hosted.length)
           const url=data.match(/https:\/\/[a-z]{20}\.supabase\.co/)?.[0]
           const key=data.match(/sb_publishable_[a-zA-Z0-9_-]{32}/)?.[0]
-          if(!key||!url)throw Error('missing public browser settings')
+          if(!key||url!=='https://ptzqwplchzetxxzltbvu.supabase.co')throw Error('missing public browser settings '+!!url+' '+!!key)
           fs.writeFileSync('.env.production.local','VITE_SUPABASE_URL='+url+'\nVITE_SUPABASE_PUBLISHABLE_KEY='+key+'\n')
           JS
           npm run build
