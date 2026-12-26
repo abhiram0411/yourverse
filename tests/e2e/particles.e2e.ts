@@ -11,13 +11,17 @@ test('touch moves the globe and jumps a letter without adding playback controls'
   await expect(art.locator('img')).toBeVisible()
   const firstLetter = page.locator('.orb-stage h1 g').first()
   await firstLetter.locator('rect').tap({ force: true })
-  await expect.poll(() => firstLetter.locator('text').evaluate((el) => el.getAnimations().length)).toBe(1)
+  await expect
+    .poll(() => firstLetter.locator('text').evaluate((el) => el.getAnimations().length))
+    .toBe(1)
   await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
   await art.tap({ position: { x: 122, y: 160 } })
   const moved = () =>
-    page.locator('.orb-float, .orb-stage h1 svg').evaluateAll((nodes) =>
-      nodes.every((node) => Math.abs(new DOMMatrix(getComputedStyle(node).transform).m42) > 1),
-    )
+    page
+      .locator('.orb-float, .orb-stage h1 svg')
+      .evaluateAll((nodes) =>
+        nodes.every((node) => Math.abs(new DOMMatrix(getComputedStyle(node).transform).m42) > 1),
+      )
   await expect.poll(moved).toBe(true)
   await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
   await expect(page.locator('.orb-stage').getByRole('button')).toHaveCount(0)
@@ -118,9 +122,9 @@ test('sample analytics respond to a tap and keyboard navigation on a narrow phon
   await expect(graph).toContainText('2 tasks completed')
   await button(graph, 'Training').tap()
   await expect(button(graph, 'Training')).toHaveAttribute('aria-pressed', 'true')
-  await button(graph, 'Thursday, 10 Dec').tap()
+  await button(graph, 'Thu · Thursday, 10 Dec').tap()
   await expect(graph).toContainText('0 minutes trained')
-  const wednesday = button(graph, 'Wednesday, 9 Dec')
+  const wednesday = button(graph, 'Wed · Wednesday, 9 Dec')
   await wednesday.press('Enter')
   await expect(wednesday).toHaveAttribute('aria-pressed', 'true')
   await expect(graph).toContainText('45 minutes trained')
@@ -167,8 +171,7 @@ test.describe('desktop globe', () => {
     const layers = page.locator('.orb-stage h1 svg, .orb-float')
     await expect(layers).toHaveCount(3)
     await expect(page.locator('.orb-stage')).toHaveAttribute('data-active', 'true')
-    const positions = () =>
-      layers.evaluateAll((els) => els.map((el) => getComputedStyle(el).translate))
+    const positions = () => layers.evaluateAll((els) => els.map((el) => getComputedStyle(el).translate))
     const initial = await positions()
     await expect
       .poll(async () => (await positions()).every((y, i) => y !== initial[i] && y !== 'none'))
@@ -176,9 +179,7 @@ test.describe('desktop globe', () => {
     const first = (await layers.first().boundingBox())!
     await page.mouse.move(first.x + first.width * 0.35, first.y + first.height * 0.5)
     const offsets = () =>
-      layers.evaluateAll((els) =>
-        els.map((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
-      )
+      layers.evaluateAll((els) => els.map((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
     await expect
       .poll(async () => {
         const [your, verse, globe] = await offsets()
@@ -223,7 +224,12 @@ test.describe('desktop globe', () => {
       const glyph = letter.locator('text')
       const movement = () => glyph.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)
       expect(await movement()).toBeLessThan(-8)
-      expect(await letters.first().locator('text').evaluate((el) => el.getAnimations().length)).toBe(0)
+      expect(
+        await letters
+          .first()
+          .locator('text')
+          .evaluate((el) => el.getAnimations().length),
+      ).toBe(0)
       await glyph.evaluate((el) => el.getAnimations()[0].play())
       await expect.poll(movement).toBe(0)
     }
@@ -234,7 +240,8 @@ test.describe('desktop globe', () => {
     await page.goto('/')
     // Isolate the shader from the whole-layer motion measured in the previous test.
     await page.addStyleTag({
-      content: '.orb-float, .orb-stage h1 svg { animation:none!important; transform:none!important; transition:none!important }',
+      content:
+        '.orb-float, .orb-stage h1 svg { animation:none!important; transform:none!important; transition:none!important }',
     })
     const heading = page.getByRole('heading', { name: 'YourVerse', exact: true })
     await expect(heading).toBeVisible()

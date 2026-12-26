@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Context } from '../workspace'
 import type { Entry } from '../model'
 import { changeTag, mark } from '../organize'
 import { duration, elapsed, stopTimer } from './activity'
-import { logSet,showWorkoutNames,workoutStatus } from './workoutAlerts'
+import { logSet, showWorkoutNames, workoutStatus } from './workoutAlerts'
 import { preferences } from '../preferences'
+
+const ExerciseLink = lazy(() => import('./Routines').then(({ ExerciseLink }) => ({ default: ExerciseLink })))
 
 // Mobile browsers normally require a service-worker notification. The visible
 // workspace timer and deadline banner remain available if alerts are blocked.
@@ -13,12 +15,26 @@ export function useNotice(enabled: boolean, tag: string, body: string, silent = 
     if (!enabled || !body || !('Notification' in window) || Notification.permission !== 'granted') return
     let closed = false
     let notice: Notification | undefined
-    const workout=tag.startsWith('yourverse-session-')
-    const options = { body, tag, silent, icon: '/icon-192.png', requireInteraction:workout,
-      data:{route:workout||tag==='yourverse-rest'?'fitness':tag==='yourverse-update'?'':'calendar'} }
+    const workout = tag.startsWith('yourverse-session-')
+    const options = {
+      body,
+      tag,
+      silent,
+      icon: '/icon-192.png',
+      requireInteraction: workout,
+      data: {
+        route:
+          workout || tag === 'yourverse-rest' ? 'fitness' : tag === 'yourverse-update' ? '' : 'calendar',
+      },
+    }
     async function present() {
       try {
-        const registration = navigator.serviceWorker ? await Promise.race([navigator.serviceWorker.ready,new Promise<undefined>(resolve=>setTimeout(resolve,1800))]):undefined
+        const registration = navigator.serviceWorker
+          ? await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise<undefined>((resolve) => setTimeout(resolve, 1800)),
+            ])
+          : undefined
         if (closed) return
         if (registration?.active) {
           await registration.showNotification('YourVerse', options)
@@ -27,7 +43,7 @@ export function useNotice(enabled: boolean, tag: string, body: string, silent = 
           if (closed) notice?.close()
         } else {
           notice = new Notification('YourVerse', options)
-          notice.onclick=()=>window.focus()
+          notice.onclick = () => window.focus()
         }
       } catch {
         /* In-app feedback remains available. */
@@ -53,11 +69,21 @@ export function ActiveClock({ row, ctx }: Props) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
-  const {ms,deadline,remaining,done,message}=workoutStatus(row,now,showWorkoutNames(ctx.profile))
+  const { ms, deadline, remaining, done, message } = workoutStatus(
+    row,
+    now,
+    showWorkoutNames(ctx.profile),
+  )
   const enabled = !!ctx.profile.reminders && preferences(ctx.profile).alerts === 'yes'
-  const running=!!mark(row,'started')
+  const running = !!mark(row, 'started')
   useNotice(enabled && (running || !!remaining), 'yourverse-session-' + row.id, message, true)
-  useNotice(enabled && done,'yourverse-rest','Rest complete. Time for your next set.',false,String(deadline))
+  useNotice(
+    enabled && done,
+    'yourverse-rest',
+    'Rest complete. Time for your next set.',
+    false,
+    String(deadline),
+  )
   if (!running && !remaining && !done) return null
   return (
     <aside className="session-clock between" aria-label="Workout in progress">
@@ -65,10 +91,16 @@ export function ActiveClock({ row, ctx }: Props) {
         {row.title}
       </button>
       {running && <strong role="timer">{duration(ms)}</strong>}
-      {remaining>0?<span>Rest · {remaining} s</span>:done?<span role="status">Rest complete · Start next set</span>:null}
-      {running && <button disabled={ctx.busy} onClick={() => ctx.write([stopTimer(row, Date.now())])}>
-        Stop timer
-      </button>}
+      {remaining > 0 ? (
+        <span>Rest · {remaining} s</span>
+      ) : done ? (
+        <span role="status">Rest complete · Start next set</span>
+      ) : null}
+      {running && (
+        <button disabled={ctx.busy} onClick={() => ctx.write([stopTimer(row, Date.now())])}>
+          Stop timer
+        </button>
+      )}
     </aside>
   )
 }
@@ -101,11 +133,15 @@ export function SessionLog({ row, ctx }: Props) {
               weight: Number(data.get('weight')),
               actual: true,
             }
-            void ctx.write([logSet(row,i,updated,Date.now())])
+            void ctx.write([logSet(row, i, updated, Date.now())])
           }}
         >
           <strong>
-            {i + 1}. {set.exercise}{set.note && <small> · {set.note}</small>}
+            {i + 1}.{' '}
+            <Suspense fallback={set.exercise}>
+              <ExerciseLink set={set} ctx={ctx} />
+            </Suspense>
+            {set.note && <small> · {set.note}</small>}
           </strong>
           <label>
             Reps

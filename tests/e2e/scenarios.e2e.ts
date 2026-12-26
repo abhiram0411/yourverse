@@ -63,13 +63,11 @@ test('local structured shopping import previews title and price without loading 
     image: 'https://shop.example/pad.png',
     offers: { priceCurrency: 'INR', price: '21.25' },
   }
-  await dialog
-    .getByLabel('Product JSON')
-    .setInputFiles({
-      name: 'product.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(data)),
-    })
+  await dialog.getByLabel('Product JSON').setInputFiles({
+    name: 'product.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(data)),
+  })
   await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Sketch pad')
   await expect(dialog.getByLabel('Target price')).toHaveValue('21.25')
   expect(await records(page, 'wishes')).toHaveLength(0)

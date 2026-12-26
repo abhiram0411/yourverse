@@ -256,7 +256,8 @@
 }
 /* A steady hit area keeps taps and the scroll camera independent of the artwork. */
 @keyframes float-globe {
-  0%, 100% {
+  0%,
+  100% {
     translate: -0.45% 1.55%;
     rotate: -0.85deg;
   }
@@ -266,7 +267,8 @@
   }
 }
 @keyframes float-type {
-  0%, 100% {
+  0%,
+  100% {
     translate: 0 -4.6%;
   }
   50% {
@@ -308,7 +310,9 @@
     transition-duration: 520ms;
   }
   .landing[data-quiet='false'] .orb-stage[data-active='false'] :is(.orb-float, h1 svg),
-  .landing[data-quiet='false'] .journey:is([data-phase='zoom'], [data-phase='open']) :is(.orb-float, h1 svg) {
+  .landing[data-quiet='false']
+    .journey:is([data-phase='zoom'], [data-phase='open'])
+    :is(.orb-float, h1 svg) {
     animation-play-state: paused;
   }
   .landing[data-quiet='false'] .story-controls h3 span {

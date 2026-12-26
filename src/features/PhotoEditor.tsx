@@ -389,7 +389,8 @@ export default function PhotoEditor({
           <small>Best with a plain background. Drag over the preview to correct the cutout.</small>
         </>
       ) : (
-        !quick && (preview || existing) && (
+        !quick &&
+        (preview || existing) && (
           <PhotoStack photos={[{ src: preview || existing, title: row.title || 'Selected image' }]} />
         )
       )}
@@ -413,7 +414,9 @@ export default function PhotoEditor({
             >
               Cancel processing
             </button>
-          ) : !quick && remove}
+          ) : (
+            !quick && remove
+          )}
         </div>
       )}
       {message && <small role="status">{message}</small>}

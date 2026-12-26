@@ -76,7 +76,7 @@ test('the exercise demonstration plays on demand, pauses and supports keyboard s
 }) => {
   await openModule(page, 'Fitness')
   await button(page, 'Exercise library').click()
-  await button(page, 'Watch Burpee').press('Enter')
+  await page.getByRole('button', { name: /^Watch Burpee Full Body$/i }).press('Enter')
   const demo = page.getByRole('group', { name: 'Burpee demonstration' })
   const play = button(demo, 'Play demonstration')
   const position = demo.getByRole('slider', { name: 'Demonstration position' })

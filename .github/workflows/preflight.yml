@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: b2db6382dfd5aa57958d7a8f700255fd20f143e1
+          ref: c7b078f90036361cf5b8931a11ef6c2c14138537
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -34,6 +34,32 @@ jobs:
           $$;
           \i supabase/migrations/001_core.sql
           \i supabase/migrations/008_phone_alerts.sql
+          create schema vault;
+          create table vault.decrypted_secrets(id uuid primary key default gen_random_uuid(), decrypted_secret text, name text);
+          create function vault.create_secret(text,text) returns uuid language sql as $
+           insert into vault.decrypted_secrets(decrypted_secret,name) values($1,$2) returning id
+          $;
+          \i supabase/migrations/009_phone_dispatch.sql
+          do $
+          declare value1 text:=repeat('b',64);
+          begin
+           assert not has_function_privilege('anon','public.phone_key()','execute');
+           assert not has_function_privilege('authenticated','public.redeem_phone_dispatch(text)','execute');
+           assert not has_function_privilege('authenticated','public.bind_phone_signer(text,text)','execute');
+           assert not has_table_privilege('authenticated','vyra.dispatch_tickets','select');
+           assert public.redeem_phone_dispatch(value1) is null;
+           insert into vyra.dispatch_tickets values(value1,now()+interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1)='{}'::jsonb;
+           assert public.redeem_phone_dispatch(value1) is null;
+           perform public.bind_phone_signer(repeat('c',87),repeat('d',43));
+           assert public.phone_key()=repeat('c',87);
+           perform public.bind_phone_signer(repeat('a',87),repeat('d',43));
+           assert public.phone_key()=repeat('c',87);
+           insert into vyra.dispatch_tickets values(value1,now()+interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1)->>'privateKey'=repeat('d',43);
+           insert into vyra.dispatch_tickets values(value1,now()-interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1) is null;
+          end $;
           set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
           insert into auth.users values(auth.uid()),('bbbbbbbb-0000-4000-8000-000000000002');
           insert into public.profiles(id,rev,created,updated,title,currency,zone,reminders,notes)
@@ -79,8 +105,11 @@ jobs:
           end $$;
           rollback;
           PG
-          sed -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
+          sed -e '/009_phone_dispatch.sql/r supabase/migrations/009_phone_dispatch.sql' -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
       - name: Check background dispatcher
         if: always()
         run: |
           npx --yes deno@2 check --no-lock --node-modules-dir=none supabase/functions/yourverse-push/index.ts
+          npx --yes deno@2 eval --no-lock --node-modules-dir=none 'import webpush from "npm:web-push@3.6.7";let keys=webpush.generateVAPIDKeys(); if(keys.publicKey.length!==87||keys.privateKey.length!==43)throw Error("unexpected key format"); console.log("signer format OK")'
+      - run: npm run typecheck && npm run lint && npm test
+        if: always()
