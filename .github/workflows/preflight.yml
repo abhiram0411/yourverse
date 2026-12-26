@@ -62,7 +62,8 @@ jobs:
            assert item.signal='rest';
            assert not exists(select from public.claim_phone());
            perform public.finish_phone(item.job,false);
-           update public.notes set dismissed=true;
+           update public.workouts set tags=null;
+          update public.notes set dismissed=true;
            assert (select count(*)=1 from vyra.phone_queue);
            perform set_config('request.jwt.claim.sub','bbbbbbbb-0000-4000-8000-000000000002',true);
            perform public.update_phone(device,true);
@@ -83,17 +84,3 @@ jobs:
         if: always()
         run: |
           npx --yes deno@2 check --no-lock --node-modules-dir=none supabase/functions/yourverse-push/index.ts
-      - name: Check repository formatting
-        if: always()
-        run: |
-          npx --no-install prettier --write scripts/finish.mjs scripts/release-check.mjs src/contract.ts src/workspace.tsx src/design/Workspace.tsx src/design/Orb.tsx src/design/OrbScene.tsx src/design/particles.ts src/design/landing.css src/design/Landing.tsx src/design/ModuleExplorer.tsx src/design/WeekSample.tsx src/design/week-sample.css src/model.ts src/organize.ts src/preferences.ts src/features/Routines.tsx src/features/routines.css src/features/routineData.ts src/features/exerciseMedia.ts src/features/exercise-demo.css src/features/ExerciseDemo.tsx src/features/Editor.tsx src/features/PhotoEditor.tsx src/features/camera.css src/features/Module.tsx src/features/Progress.tsx src/features/progress.css src/features/RemindButton.tsx src/features/Reminder.tsx src/features/Tools.tsx src/features/SessionTools.tsx src/features/WorkoutClock.tsx src/features/workoutAlerts.ts tests/e2e/brief.e2e.ts tests/e2e/helpers.ts tests/e2e/interface.e2e.ts tests/e2e/modules.e2e.ts tests/e2e/particles.e2e.ts tests/e2e/recognition.e2e.ts tests/e2e/redesign.e2e.ts tests/e2e/routines.e2e.ts tests/e2e/scenarios.e2e.ts tests/e2e/workspace.e2e.ts src/features/PhonePush.tsx src/hosted.ts scripts/sw.js supabase/functions/yourverse-push/index.ts
-          node --input-type=module <<'JS'
-          import fs from 'node:fs'
-          import {execFileSync} from 'node:child_process'
-          const paths=["scripts/finish.mjs","scripts/release-check.mjs","src/contract.ts","src/workspace.tsx","src/design/Workspace.tsx","src/design/Orb.tsx","src/design/OrbScene.tsx","src/design/particles.ts","src/design/landing.css","src/design/Landing.tsx","src/design/ModuleExplorer.tsx","src/design/WeekSample.tsx","src/design/week-sample.css","src/model.ts","src/organize.ts","src/preferences.ts","src/features/Routines.tsx","src/features/routines.css","src/features/routineData.ts","src/features/exerciseMedia.ts","src/features/exercise-demo.css","src/features/ExerciseDemo.tsx","src/features/Editor.tsx","src/features/PhotoEditor.tsx","src/features/camera.css","src/features/Module.tsx","src/features/Progress.tsx","src/features/progress.css","src/features/RemindButton.tsx","src/features/Reminder.tsx","src/features/Tools.tsx","src/features/SessionTools.tsx","src/features/WorkoutClock.tsx","src/features/workoutAlerts.ts","tests/e2e/brief.e2e.ts","tests/e2e/helpers.ts","tests/e2e/interface.e2e.ts","tests/e2e/modules.e2e.ts","tests/e2e/particles.e2e.ts","tests/e2e/recognition.e2e.ts","tests/e2e/redesign.e2e.ts","tests/e2e/routines.e2e.ts","tests/e2e/scenarios.e2e.ts","tests/e2e/workspace.e2e.ts","src/features/PhonePush.tsx","src/hosted.ts","scripts/sw.js","supabase/functions/yourverse-push/index.ts"]
-          for (const path of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n')){
-            if(!paths.includes(path))continue
-            const data=fs.readFileSync(path).toString('base64')
-            for(let i=0;i<data.length;i+=10000)console.log("FRAME","fmt"+paths.indexOf(path),i/10000,data.slice(i,i+10000))
-          }
-          JS
