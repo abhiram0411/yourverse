@@ -21,8 +21,9 @@ test('on-device OCR reads an image before uploading, with editable results', asy
   })
   await button(page, 'Capture').click()
   const dialog = page.getByRole('dialog')
+  await button(dialog, 'More details').click()
   await dialog
-    .locator('input[type=file]')
+    .getByLabel('Photo', { exact: true })
     .setInputFiles({
       name: 'capture.png',
       mimeType: 'image/png',

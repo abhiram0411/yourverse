@@ -1,3 +1,4 @@
+import { showWorkoutNames, setWorkoutNames } from './workoutAlerts'
 import { useState } from 'react'
 import { PanelFrame, type Context } from '../workspace'
 import {
@@ -168,7 +169,10 @@ export function Tools({
       } else if (remind) {
         for (const label of schedules)
           changes[label] = values.has('off' + label) ? 'off' : String(values.get(label) || '')
-        changes.alerts = alerts ? 'yes' : ''
+        if(permission==='granted'){
+          changes.alerts = alerts ? 'yes' : ''
+          setWorkoutNames(profile,alerts && values.has('exerciseNames'))
+        }
       } else {
         const value = String(values.get('budget') || '')
         changes[currency] = value ? String(parseMoney(value)) : ''
@@ -270,13 +274,20 @@ export function Tools({
                   ? 'This browser supports in-app reminders only.'
                   : permission === 'denied'
                     ? 'Notifications are blocked. Reminders still appear here.'
-                    : 'Browser alerts show generic reminders, updates and running timer duration. They work while the app is open.'}
+                    : 'Get reminders and rest alerts. The workout timer refreshes while the app is running. Your phone can delay alerts when locked.'}
               </p>
               {permission === 'granted' ? (
-                <label className="check">
-                  <input type="checkbox" checked={alerts} onChange={(e) => allow(e.target.checked)} />
+                <>
+                  <label className="check">
+                    <input type="checkbox" checked={alerts} onChange={(e) => allow(e.target.checked)} />
                   Browser alerts while open
-                </label>
+                  </label>
+                  {alerts && <label className="check">
+                    <input name="exerciseNames" type="checkbox" defaultChecked={showWorkoutNames(profile)}/>
+                    Show workout and exercise names on this device
+                  </label>}
+                  {alerts && <small>Names can be visible on the lock screen.</small>}
+                  </>
               ) : (
                 permission === 'default' && (
                   <button

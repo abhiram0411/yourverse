@@ -34,8 +34,9 @@ test('water, supplement and budget records stay independent across reloads', asy
 test('a completed daily task creates one next occurrence and preserves the original', async ({
   workspace: page,
 }) => {
-  await openModule(page, 'Planner')
+  await openModule(page, 'Tasks')
   const d = await add(page, 'task', 'Water the plants')
+  await d.locator('summary', { hasText: 'Schedule and details' }).click()
   await d.getByLabel('Due date').fill('2026-12-31')
   await d.getByLabel('Repeat').selectOption('Daily')
   await save(d)
@@ -53,6 +54,7 @@ test('local structured shopping import previews title and price without loading 
   await openModule(page, 'Shopping')
   await button(page, 'Add wish').click()
   const dialog = page.getByRole('dialog')
+  await button(dialog, 'More details').click()
   await dialog.getByText('Import product details').click()
   const data = {
     '@type': 'Product',

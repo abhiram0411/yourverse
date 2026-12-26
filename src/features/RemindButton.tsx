@@ -17,7 +17,7 @@ export function RemindButton({row,ctx}:{row:Entry;ctx:Context}){
   async function save(ms:number){
     const entry=changeTag(row,'remindAt',ms?String(ms):'')
     if(entry.tags.length>500){fail('Shorten the tags before adding a reminder.');return}
-    const changes=[{...entry,dismissed:false,snooze:undefined}]
+    const changes:Entry[]=[{...entry,dismissed:false,snooze:undefined}]
     if(ms && !ctx.profile.reminders)changes.push({...ctx.profile,reminders:true})
     if(await ctx.write(changes))show(false)
     else fail('Could not save. Check your connection and try again.')

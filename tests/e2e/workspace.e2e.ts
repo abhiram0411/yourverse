@@ -33,14 +33,16 @@ test('notes stay literal, persist after logout and stay private on a shared brow
   await expect(note).toBeVisible()
 })
 
-test('a due task projects to Home and Calendar from the same planner record', async ({
+test('a due task is shared by Home, Calendar, Tasks and old Planner bookmarks', async ({
   workspace: page,
 }) => {
   const title = 'Return library books'
-  await openModule(page, 'Planner')
+  await openModule(page, 'Tasks')
   const dialog = await add(page, 'task', title)
   const date = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
-  await dialog.locator('input[type=date]').fill(date)
+  await expect(dialog.getByLabel('Due date')).toBeHidden()
+  await dialog.locator('summary', { hasText: 'Schedule and details' }).click()
+  await dialog.getByLabel('Due date').fill(date)
   await save(dialog)
   const task = page.getByText(title, { exact: true })
   await expect(task).toBeVisible()
@@ -58,8 +60,14 @@ test('a due task projects to Home and Calendar from the same planner record', as
   await expect(task.first()).toBeVisible()
   await page.reload()
   await expect(task.first()).toBeVisible()
-  await button(nav, 'Planner').click()
+  await button(nav, 'Tasks').click()
+  await expect(page).toHaveURL('/app/tasks')
   await expect(task).toHaveCount(1)
+  await page.goto('/app/planner')
+  await expect(page.getByRole('heading', { name: 'Tasks', exact: true, level: 1 })).toBeVisible()
+  await expect(button(nav, 'Tasks')).toHaveAttribute('aria-current', 'page')
+  await expect(task).toHaveCount(1)
+  expect(await records(page, 'tasks')).toMatchObject([{ title }])
 })
 
 test('a screenshot and its reason move from Inbox to Entertainment and stay searchable', async ({
@@ -69,11 +77,12 @@ test('a screenshot and its reason move from Inbox to Entertainment and stay sear
   const reason = 'Recommended by my book club'
   await button(page, 'Capture').click()
   const dialog = page.getByRole('dialog')
+  await button(dialog, 'More details').click()
   await dialog.getByLabel('Title', { exact: true }).fill(title)
   await dialog.getByLabel('Why I saved this').fill(reason)
   const shot = await page.screenshot({ type: 'png' })
   await dialog
-    .locator('input[type=file]')
+    .getByLabel('Photo', { exact: true })
     .setInputFiles({ name: 'film.png', mimeType: 'image/png', buffer: shot })
   await expect(button(dialog, 'Read text on device')).toBeVisible()
   await save(dialog)

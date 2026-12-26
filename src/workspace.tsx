@@ -6,7 +6,7 @@ import { reminders } from './preferences'
 import { ActiveClock } from './features/WorkoutClock'
 import { Reminder } from './features/Reminder'
 import type { Tool } from './features/Tools'
-import { mark } from './organize'
+import { changeTag, mark } from './organize'
 import { dayPlan } from './today'
 import { layoutKey as keyForLayout, normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
@@ -170,7 +170,7 @@ export default function Workspace(props: Props) {
       wait(false)
     }
   }
-  const toggle = (r: Entry) => void write(complete(r, rows, today))
+  const toggle = (r: Entry) => void write(complete(r, rows, today).map(item=>item.id===r.id?item:changeTag(item,'remindAt','')))
   const tasks = rows.filter((r) => r.kind === 'tasks' && r.day === today)
   const workouts = rows.filter(
     (r) => r.kind === 'workouts' && r.day === today && r.status === 'Completed',
@@ -240,7 +240,7 @@ export default function Workspace(props: Props) {
       <Reminder ctx={ctx} due={dueRows} />
       {!profile.hidden?.includes('Fitness') &&
         rows
-          .filter((r) => r.kind === 'workouts' && r.status === 'Active' && mark(r, 'started'))
+          .filter((r) => r.kind === 'workouts' && r.status === 'Active' && (mark(r, 'started') || mark(r,'restUntil')))
           .map((row) => <ActiveClock key={row.id} row={row} ctx={ctx} />)}
       {offline && !api.device && (
         <p role="status" className="error">

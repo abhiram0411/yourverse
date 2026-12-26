@@ -109,6 +109,26 @@ test('capture drafts stay local and a repeated suggestion returns to the right m
   await expect(input).toHaveValue(original)
 })
 
+test('sample analytics respond to a tap and keyboard navigation on a narrow phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 670 })
+  await page.goto('/')
+  const graph = page.getByRole('region', { name: 'A week at a glance' })
+  await expect(button(graph, 'Tasks')).toHaveAttribute('aria-pressed', 'true')
+  await expect(graph).toContainText('2 tasks completed')
+  await button(graph, 'Training').tap()
+  await expect(button(graph, 'Training')).toHaveAttribute('aria-pressed', 'true')
+  await button(graph, 'Thursday, 10 Dec').tap()
+  await expect(graph).toContainText('0 minutes trained')
+  const wednesday = button(graph, 'Wednesday, 9 Dec')
+  await wednesday.press('Enter')
+  await expect(wednesday).toHaveAttribute('aria-pressed', 'true')
+  await expect(graph).toContainText('45 minutes trained')
+  await button(graph, 'Spending').press('Enter')
+  await expect(button(graph, 'Spending')).toHaveAttribute('aria-pressed', 'true')
+  await fits(page)
+})
+
 test.describe('desktop module explorer', () => {
   test.use({ hasTouch: false, viewport: { width: 1440, height: 900 } })
 
@@ -117,6 +137,8 @@ test.describe('desktop module explorer', () => {
     await page.locator('#modules').scrollIntoViewIfNeeded()
     const modules = page.getByRole('group', { name: 'Module examples' })
     await expect(modules.getByRole('button')).toHaveCount(11)
+    await expect(button(modules, 'Tasks')).toBeVisible()
+    await expect(button(modules, 'Planner')).toHaveCount(0)
     await expect(button(modules, 'Inventory')).toHaveCount(0)
     await expect(button(modules, 'Supermemory')).toBeVisible()
     const finance = button(modules, 'Finance')

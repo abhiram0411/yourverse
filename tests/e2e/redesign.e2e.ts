@@ -110,7 +110,7 @@ test('Entertainment photo zoom, Back and Escape preserve the filtered source and
   const reason = 'Weekend astronomy club'
   const editor = await add(page, 'title', title)
   await editor.getByLabel('Why I saved this').fill(reason)
-  await editor.locator('input[type=file]').setInputFiles('public/design/living-orb-640.webp')
+  await editor.getByLabel('Photo', { exact: true }).setInputFiles('public/design/living-orb-640.webp')
   await expect(button(editor, 'Remove photo')).toBeVisible()
   await save(editor)
   const filter = page.getByRole('searchbox', { name: 'Filter Entertainment' })

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import type {Context} from '../workspace'
+import {mark,changeTag} from '../organize'
 import { money, type Entry } from '../model'
 
-export function RestTimer() {
-  const [end, finish] = useState(0)
-  const [now, tick] = useState(0)
+export function RestTimer({row,ctx}:{row:Entry;ctx:Context}) {
+  const end=Number(mark(row,'restUntil'))||0
+  const finish=(at:number)=>void ctx.write([changeTag(row,'restUntil',at?String(at):'')])
+  const [now, tick] = useState(Date.now)
   const remaining = Math.max(0, Math.ceil((end - now) / 1000))
   const running = remaining > 0
   useEffect(() => {
@@ -22,12 +25,12 @@ export function RestTimer() {
         {running ? 'Rest · ' + remaining + ' s' : end ? 'Rest complete' : 'Rest between sets'}
       </span>
       {running ? (
-        <button onClick={() => finish(0)}>End rest</button>
+        <button disabled={ctx.busy} onClick={() => finish(0)}>End rest</button>
       ) : (
         <div className="row">
           {[30, 60, 90].map((seconds) => (
             <button
-              key={seconds}
+              key={seconds} disabled={ctx.busy}
               onClick={() => {
                 const start = Date.now()
                 tick(start)

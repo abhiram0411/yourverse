@@ -1,6 +1,48 @@
 import { expect } from '@playwright/test'
 import { add, button, openModule, fits, records, save, test } from './helpers'
 
+test('every workspace section exposes progress, including undated tasks', async ({ workspace: page }) => {
+  await expect(page.getByRole('heading', { name: 'Your week' })).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Workspace' })
+  for (const name of [
+    'Inbox',
+    'Calendar',
+    'Notes',
+    'Fitness',
+    'Nutrition',
+    'Wardrobe',
+    'Shopping',
+    'Finance',
+    'Entertainment',
+    'Supermemory',
+    'Tasks',
+  ]) {
+    await button(nav, name).click()
+    await expect(page.getByRole('region', { name: name + ' trends', exact: true })).toBeVisible()
+  }
+  const week = page.getByRole('region', { name: 'Weekly plan' })
+  await expect(week).toBeHidden()
+  await page.locator('summary', { hasText: 'Plan the week' }).click()
+  await expect(week).toBeVisible()
+  const quick = page.getByLabel('New task', { exact: true })
+  await quick.fill('Replace the filter')
+  await quick.press('Enter')
+  const progress = page.getByRole('region', { name: 'Tasks trends' })
+  await expect(progress).toContainText('0 done this week')
+  await button(page, 'Complete task').click()
+  await expect(progress).toContainText('1 done this week')
+  await progress.locator('summary').click()
+  const today = progress.getByRole('button', { name: / · 1$/ })
+  await today.press('Enter')
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  await button(progress, 'Previous seven days').click()
+  await expect(progress).toContainText('0 done this week')
+  await button(progress, 'Next seven days').click()
+  await expect(progress).toContainText('1 done this week')
+  await openModule(page, 'Settings')
+  await expect(page.getByRole('group', { name: 'Settings trends' }).getByRole('progressbar')).toHaveCount(2)
+})
+
 test('manual wish survives unavailable metadata and creates only one linked expense', async ({
   workspace: page,
 }) => {
@@ -66,11 +108,11 @@ test('three independent sets persist and reload in the workout editor', async ({
   await openModule(page, 'Fitness')
   const dialog = await add(page, 'workout', 'Morning routine')
   const sets = [10, 9, 8].map((reps, i) => ({ exercise: 'Bench press', reps, weight: 10 + i }))
+  await dialog.getByLabel('Exercise 1', { exact: true }).fill(sets[0].exercise)
   for (const [i, set] of sets.entries()) {
     if (i > 0) await button(dialog, 'Add set').click()
-    await dialog.getByLabel('Exercise').nth(i).fill(set.exercise)
-    await dialog.getByLabel('Reps').nth(i).fill(String(set.reps))
-    await dialog.getByLabel('Weight (kg)').nth(i).fill(String(set.weight))
+    await dialog.getByLabel('Reps ' + (i + 1), { exact: true }).fill(String(set.reps))
+    await dialog.getByLabel('Weight (kg) ' + (i + 1), { exact: true }).fill(String(set.weight))
   }
   await save(dialog)
   await page.reload()
@@ -85,7 +127,7 @@ test('three independent sets persist and reload in the workout editor', async ({
   await expect(button(page, 'Stop timer')).toHaveCount(0)
   await expect(page.locator('article').getByText('Completed', { exact: true })).toBeVisible()
   const followup = await add(page, 'workout', 'Next session')
-  await followup.getByLabel('Exercise').fill(sets[0].exercise)
+  await followup.getByLabel('Exercise 1', { exact: true }).fill(sets[0].exercise)
   await expect(followup.getByText(/Previous · 10 × 10 kg/)).toBeVisible()
   await button(followup, 'Cancel').click()
   expect(await records(page, 'workouts')).toMatchObject([{ status: 'Completed', sets }])
@@ -168,7 +210,7 @@ test('per-100 g serving scales protein and preserves unknown fibre', async ({ wo
 })
 
 test('a reusable departure checklist starts with unchecked items', async ({ workspace: page }) => {
-  await openModule(page, 'Planner')
+  await openModule(page, 'Tasks')
   const dialog = await add(page, 'checklist', 'Before work')
   await dialog.getByLabel('Checklist items').fill('Keys\nWater bottle')
   await save(dialog)
@@ -199,7 +241,7 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   const title = 'Patterned cotton tee'
   const dialog = await add(page, 'garment', title)
   await dialog.getByLabel('Garment type').selectOption({ label: 'Top' })
-  await expect(dialog.getByLabel('Take a photo')).toHaveAttribute('capture', 'environment')
+  await expect(dialog.locator('input[capture="environment"]')).toHaveAccessibleName('Take a photo')
   const photo = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 160
@@ -211,7 +253,7 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
     c.fillRect(40, 20, 80, 120)
     return canvas.toDataURL().split(',')[1]
   })
-  await dialog.locator('input[type=file]:not([capture])').setInputFiles({
+  await dialog.getByLabel('Photo', { exact: true }).setInputFiles({
     name: 'tee.png',
     mimeType: 'image/png',
     buffer: Buffer.from(photo, 'base64'),

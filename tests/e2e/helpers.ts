@@ -63,6 +63,7 @@ export async function add(page: Page, type: string, title: string) {
     .first()
     .click()
   const dialog = page.getByRole('dialog')
+  if (['wish', 'garment', 'discovery'].includes(type)) await button(dialog, 'More details').click()
   await dialog.getByLabel('Title', { exact: true }).fill(title)
   return dialog
 }

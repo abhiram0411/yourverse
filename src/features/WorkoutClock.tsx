@@ -3,6 +3,7 @@ import type { Context } from '../workspace'
 import type { Entry } from '../model'
 import { changeTag, mark } from '../organize'
 import { duration, elapsed, stopTimer } from './activity'
+import { logSet,showWorkoutNames,workoutStatus } from './workoutAlerts'
 import { preferences } from '../preferences'
 
 // Mobile browsers normally require a service-worker notification. The visible
@@ -12,17 +13,22 @@ export function useNotice(enabled: boolean, tag: string, body: string, silent = 
     if (!enabled || !body || !('Notification' in window) || Notification.permission !== 'granted') return
     let closed = false
     let notice: Notification | undefined
-    const options = { body, tag, silent, icon: '/icon-192.png' }
+    const workout=tag.startsWith('yourverse-session-')
+    const options = { body, tag, silent, icon: '/icon-192.png', requireInteraction:workout,
+      data:{route:workout||tag==='yourverse-rest'?'fitness':tag==='yourverse-update'?'':'calendar'} }
     async function present() {
       try {
-        const registration = await navigator.serviceWorker?.getRegistration()
+        const registration = navigator.serviceWorker ? await Promise.race([navigator.serviceWorker.ready,new Promise<undefined>(resolve=>setTimeout(resolve,1800))]):undefined
         if (closed) return
         if (registration?.active) {
           await registration.showNotification('YourVerse', options)
           const notices = await registration.getNotifications({ tag })
           notice = notices.find((n) => n.body === body)
           if (closed) notice?.close()
-        } else notice = new Notification('YourVerse', options)
+        } else {
+          notice = new Notification('YourVerse', options)
+          notice.onclick=()=>window.focus()
+        }
       } catch {
         /* In-app feedback remains available. */
       }
@@ -47,19 +53,22 @@ export function ActiveClock({ row, ctx }: Props) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
-  const ms = elapsed(row, now)
-  const minutes = Math.floor(ms / 60000)
+  const {ms,deadline,remaining,done,message}=workoutStatus(row,now,showWorkoutNames(ctx.profile))
   const enabled = !!ctx.profile.reminders && preferences(ctx.profile).alerts === 'yes'
-  useNotice(enabled, 'vyra-session-' + row.id, 'Timer running · ' + minutes + ' min', true)
+  const running=!!mark(row,'started')
+  useNotice(enabled && (running || !!remaining), 'yourverse-session-' + row.id, message, true)
+  useNotice(enabled && done,'yourverse-rest','Rest complete. Time for your next set.',false,String(deadline))
+  if (!running && !remaining && !done) return null
   return (
     <aside className="session-clock between" aria-label="Workout in progress">
       <button className="ghost" onClick={() => ctx.edit(row)}>
         {row.title}
       </button>
-      <strong role="timer">{duration(ms)}</strong>
-      <button disabled={ctx.busy} onClick={() => ctx.write([stopTimer(row, Date.now())])}>
+      {running && <strong role="timer">{duration(ms)}</strong>}
+      {remaining>0?<span>Rest · {remaining} s</span>:done?<span role="status">Rest complete · Start next set</span>:null}
+      {running && <button disabled={ctx.busy} onClick={() => ctx.write([stopTimer(row, Date.now())])}>
         Stop timer
-      </button>
+      </button>}
     </aside>
   )
 }
@@ -92,11 +101,11 @@ export function SessionLog({ row, ctx }: Props) {
               weight: Number(data.get('weight')),
               actual: true,
             }
-            void ctx.write([{ ...row, sets: sets.map((s, j) => (i === j ? updated : s)) }])
+            void ctx.write([logSet(row,i,updated,Date.now())])
           }}
         >
           <strong>
-            {i + 1}. {set.exercise}
+            {i + 1}. {set.exercise}{set.note && <small> · {set.note}</small>}
           </strong>
           <label>
             Reps

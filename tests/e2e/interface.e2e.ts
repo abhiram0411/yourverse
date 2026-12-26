@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { accessible, account, authenticate, button, openModule, fits, test } from './helpers'
+import { accessible, account, authenticate, button, openModule, fits, records, test } from './helpers'
 
 test('landing and registration reflow across desktop, tablet and narrow phone', async ({ page }) => {
   await page.goto('/')
@@ -67,6 +67,35 @@ test('the logo and both palettes carry through sign-in into the workspace', asyn
     await button(page, 'Sign out').click()
     await expect(page.locator('.landing')).toBeVisible()
   }
+})
+
+test('Shopping uses the blue YourVerse tab icon on a direct load and after navigation', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Shopping')
+  const icon = page.locator('link[rel~="icon"]').last()
+  await expect(page).toHaveTitle('Shopping · YourVerse')
+  await expect(icon).toHaveAttribute('href', '/yourverse-tab-32.png')
+  await page.reload()
+  await expect(page).toHaveTitle('Shopping · YourVerse')
+  await expect(icon).toHaveAttribute('href', '/yourverse-tab-32.png')
+  const dimensions = await icon.evaluate(async (link) => {
+    const image = new Image()
+    image.src = (link as HTMLLinkElement).href
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 32
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const pixels = context.getImageData(0, 0, 32, 32).data
+    let blue = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] > 150 && pixels[i + 2] > pixels[i] + 50) blue++
+    }
+    return { width: image.naturalWidth, height: image.naturalHeight, blue }
+  })
+  expect(dimensions).toMatchObject({ width: 32, height: 32 })
+  expect(dimensions.blue).toBeGreaterThan(32 * 32 * 0.4)
 })
 
 test.describe('motion on', () => {
@@ -144,28 +173,72 @@ test('authenticated dashboard and empty editor have accessible controls', async 
   await accessible(page)
 })
 
-test('Planner and Fitness have separate targets on a laptop', async ({ workspace: page }) => {
+test('Tasks and Fitness have separate targets on a laptop', async ({ workspace: page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.evaluate(() => document.fonts.ready)
   const nav = page.getByRole('navigation', { name: 'Workspace' })
   await expect(button(nav, 'Inventory')).toHaveCount(0)
-  const planner = button(nav, 'Planner')
+  await expect(button(nav, 'Planner')).toHaveCount(0)
+  const tasks = button(nav, 'Tasks')
   const fitness = button(nav, 'Fitness')
-  await expect(planner).toBeInViewport()
+  await expect(tasks).toBeInViewport()
   await expect(fitness).toBeInViewport()
-  const a = (await planner.boundingBox())!
+  const a = (await tasks.boundingBox())!
   const b = (await fitness.boundingBox())!
   expect(a.y + a.height).toBeLessThanOrEqual(b.y)
-  await openModule(page, 'Planner')
-  await expect(planner).toHaveAttribute('aria-current', 'page')
+  await openModule(page, 'Tasks')
+  await expect(tasks).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle('Tasks · YourVerse')
   await openModule(page, 'Fitness')
   await expect(fitness).toHaveAttribute('aria-current', 'page')
-  await expect(planner).not.toHaveAttribute('aria-current', 'page')
+  await expect(tasks).not.toHaveAttribute('aria-current', 'page')
   await fits(page)
 })
 
 test.describe('small touch screen', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 670 } })
+  test('a camera photo and reason save without completing a form or uploading on cancel', async ({
+    workspace: page,
+  }) => {
+    const shortcuts = page.getByRole('navigation', { name: 'Shortcuts' })
+    const dialog = page.getByRole('dialog')
+    const camera = dialog.locator('input[type=file][capture="environment"]')
+    const reason = 'Remember the room number'
+    let uploads = 0
+    page.on('request', (request) => {
+      if (request.url().endsWith('/api/local') && request.postDataJSON()?.action === 'upload') uploads++
+    })
+    for (const action of ['Cancel', 'Save']) {
+      await button(shortcuts, 'Capture').tap()
+      await expect(camera).toHaveAccessibleName('Take a photo')
+      await expect(dialog.getByLabel('Title', { exact: true })).toBeHidden()
+      await camera.setInputFiles('public/design/living-orb-640.webp')
+      await expect(button(dialog, 'Remove photo')).toBeVisible()
+      await dialog.getByLabel('Why I saved this').fill(reason)
+      await expect(dialog.getByRole('textbox')).toHaveCount(1)
+      await fits(page)
+      expect(uploads).toBe(0)
+      await button(dialog, action).tap()
+      await expect(dialog).toBeHidden()
+      if (action === 'Cancel') expect(await records(page, 'captures')).toEqual([])
+    }
+    expect(uploads).toBe(1)
+    await page.reload()
+    const captures = await records(page, 'captures')
+    expect(captures).toMatchObject([
+      { title: expect.stringMatching(/\S/), reason, photo: expect.stringMatching(/^[a-f0-9]{64}$/) },
+    ])
+    await button(shortcuts, 'Inbox').tap()
+    const stamp = page.getByRole('article').filter({ hasText: reason }).locator('time')
+    await expect(stamp).toBeVisible()
+    await expect(stamp).toHaveAttribute('datetime', String(captures[0].created))
+    await expect(stamp).toHaveText(/^Saved .+\d{1,2}:\d{2}/)
+    const graph = page.getByRole('region', { name: 'Inbox trends' })
+    await expect(graph).toContainText('Captures saved')
+    await expect(graph.getByRole('button', { name: / · 1$/ })).toHaveCount(1)
+    await fits(page)
+  })
+
   test('Inbox always opens captures even with Calendar enabled', async ({ workspace: page }) => {
     const bar = page.getByRole('navigation', { name: 'Shortcuts' })
     const drawer = page.getByRole('dialog')
@@ -189,8 +262,10 @@ test.describe('small touch screen', () => {
     await button(page, 'Modules').tap()
     const drawer = page.getByRole('dialog')
     await accessible(page)
-    await button(drawer, 'Planner').tap()
-    await expect(page).toHaveURL(/\/app\/planner/)
+    await button(drawer, 'Tasks').tap()
+    await expect(drawer).toBeHidden()
+    await expect(page).toHaveURL('/app/tasks')
+    await expect(page.getByRole('heading', { name: 'Tasks', exact: true, level: 1 })).toBeVisible()
     await fits(page)
     await button(page, 'Add task').first().tap()
     const editor = page.getByRole('dialog')
