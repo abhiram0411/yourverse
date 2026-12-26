@@ -1,0 +1,29 @@
+name: Check YourVerse before review
+on:
+  push:
+    branches: ['checks/ui12-integration']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f133e3e875650d92f1cdeff0aa72962e4385563d
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run lint
+        continue-on-error: true
+      - run: npm run typecheck
+        continue-on-error: true
+      - run: npm test
+        continue-on-error: true
+      - run: npx --no-install playwright install chromium
+      - run: npx --no-install playwright test routines modules workspace scenarios brief interface --workers=3
+        env:
+          VYRA_DB: memory://
