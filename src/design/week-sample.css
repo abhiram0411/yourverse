@@ -134,6 +134,8 @@
   inset: 100% 0 -44px;
 }
 .week-plot button span {
+  width: max-content;
+  white-space: nowrap;
   position: absolute;
   top: calc(100% + 18px);
   left: 50%;

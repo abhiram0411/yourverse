@@ -170,9 +170,9 @@ export function Tools({
       } else if (remind) {
         for (const label of schedules)
           changes[label] = values.has('off' + label) ? 'off' : String(values.get(label) || '')
-        if(permission==='granted'){
+        if (permission === 'granted') {
           changes.alerts = alerts ? 'yes' : ''
-          if(!alerts || !values.has('exerciseNames'))setWorkoutNames(profile,false)
+          if (!alerts || !values.has('exerciseNames')) setWorkoutNames(profile, false)
         }
       } else {
         const value = String(values.get('budget') || '')
@@ -180,9 +180,13 @@ export function Tools({
       }
       const updated = withPreferences(profile, changes)
       if (remind) updated.reminders = values.has('enabled')
-      void ctx.write([updated]).then(saved=>{
-        if(saved && remind && alerts && values.has('exerciseNames')) {
-          try {setWorkoutNames(profile,true)} catch { /* Default to generic messages if storage is blocked. */ }
+      void ctx.write([updated]).then((saved) => {
+        if (saved && remind && alerts && values.has('exerciseNames')) {
+          try {
+            setWorkoutNames(profile, true)
+          } catch {
+            /* Default to generic messages if storage is blocked. */
+          }
         }
       })
     } catch (err) {
@@ -248,8 +252,8 @@ export function Tools({
                 Due reminders
               </label>
               <small>
-                Times use {profile.zone}. Clear a daily time to stop it. Scheduled
-                items use their own time unless you set a different reminder here.
+                Times use {profile.zone}. Clear a daily time to stop it. Scheduled items use their own
+                time unless you set a different reminder here.
               </small>
               {schedules.map((name, i) => (
                 <div key={name} className="between">
@@ -285,15 +289,21 @@ export function Tools({
                 <>
                   <label className="check">
                     <input type="checkbox" checked={alerts} onChange={(e) => allow(e.target.checked)} />
-                  Browser alerts while open
+                    Browser alerts while open
                   </label>
-                  {alerts && <label className="check">
-                    <input name="exerciseNames" type="checkbox" defaultChecked={showWorkoutNames(profile)}/>
-                    Show workout and exercise names on this device
-                  </label>}
+                  {alerts && (
+                    <label className="check">
+                      <input
+                        name="exerciseNames"
+                        type="checkbox"
+                        defaultChecked={showWorkoutNames(profile)}
+                      />
+                      Show workout and exercise names on this device
+                    </label>
+                  )}
                   {alerts && <small>Names can be visible on the lock screen.</small>}
-                  <PhonePush userId={ctx.session.user?.id}/>
-                  </>
+                  <PhonePush userId={ctx.session.user?.id} />
+                </>
               ) : (
                 permission === 'default' && (
                   <button

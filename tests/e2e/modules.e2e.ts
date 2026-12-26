@@ -1,7 +1,9 @@
 import { expect } from '@playwright/test'
 import { add, button, openModule, fits, records, save, test } from './helpers'
 
-test('every workspace section exposes progress, including undated tasks', async ({ workspace: page }) => {
+test('every workspace section exposes progress, including undated tasks', async ({
+  workspace: page,
+}) => {
   await expect(page.getByRole('heading', { name: 'Your week' })).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Workspace' })
   for (const name of [
@@ -40,7 +42,9 @@ test('every workspace section exposes progress, including undated tasks', async 
   await button(progress, 'Next seven days').click()
   await expect(progress).toContainText('1 done this week')
   await openModule(page, 'Settings')
-  await expect(page.getByRole('group', { name: 'Settings trends' }).getByRole('progressbar')).toHaveCount(2)
+  await expect(
+    page.getByRole('group', { name: 'Settings trends' }).getByRole('progressbar'),
+  ).toHaveCount(2)
 })
 
 test('manual wish survives unavailable metadata and creates only one linked expense', async ({

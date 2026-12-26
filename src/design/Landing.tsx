@@ -7,7 +7,14 @@ import { pageLabel, type LandingProps, type Page } from '../contract'
 import { Brand } from './Primitives'
 import { modules, suggest } from '../model'
 import { ThemeSwitch } from './theme'
-import { appleEnabled, browserOption, device, emailEnabled, googleEnabled, requestEmailLink } from '../api'
+import {
+  appleEnabled,
+  browserOption,
+  device,
+  emailEnabled,
+  googleEnabled,
+  requestEmailLink,
+} from '../api'
 import { ModuleExplorer, moduleAnchor } from './ModuleExplorer'
 import { Orb } from './Orb'
 import { WeekSample } from './WeekSample'

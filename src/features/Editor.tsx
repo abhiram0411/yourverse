@@ -317,8 +317,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
             .slice(0, 200)
       }
       if ((draft.tags?.length || 0) > 500) throw Error('Shorten the tags or folder name.')
-      if (quick && !details && !result.title)
-        throw Error('Choose a photo or use Text to enter a title.')
+      if (quick && !details && !result.title) throw Error('Choose a photo or use Text to enter a title.')
       if (!result.title) throw Error('Enter a title.')
       if (row.day !== result.day || row.clock !== result.clock) {
         result.dismissed = false
@@ -339,12 +338,23 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         if (result.status !== 'Active' && mark(result, 'started'))
           result.tags = stopTimer(result, Date.now()).tags
         if (result.status !== 'Active') result.tags = changeTag(result, 'restUntil', '').tags
-        if (result.status !== 'Template' && result.day && rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day))
+        if (
+          result.status !== 'Template' &&
+          result.day &&
+          rows.some((r) => r.id !== row.id && resting(r) && r.day === result.day)
+        )
           throw Error('Undo the rest day in Fitness before adding a workout.')
         if (sets.some((s) => !s.exercise.trim())) throw Error('Enter an exercise for each set.')
-        if (sets.some(s => s.exercise.trim().length > 100 || (s.note?.length ?? 0) > 180 ||
-          (s.muscle?.length ?? 0) > 40 || (s.equipment?.length ?? 0) > 40 ||
-          (s.rest != null && (!Number.isInteger(s.rest) || s.rest < 0 || s.rest > 600))))
+        if (
+          sets.some(
+            (s) =>
+              s.exercise.trim().length > 100 ||
+              (s.note?.length ?? 0) > 180 ||
+              (s.muscle?.length ?? 0) > 40 ||
+              (s.equipment?.length ?? 0) > 40 ||
+              (s.rest != null && (!Number.isInteger(s.rest) || s.rest < 0 || s.rest > 600)),
+          )
+        )
           throw Error('Check the exercise names, notes and rest times.')
         if (sets.length > 100) throw Error('Keep each session to 100 sets or fewer.')
         if (!sets.length) throw Error('Add a set first.')
@@ -424,17 +434,41 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
   if (kind === 'workouts') {
     const routine = draft.status === 'Template'
     return (
-      <PanelFrame title={routine ? (row.rev ? 'Edit routine' : 'Create routine') : title} ctx={{...ctx,close}}>
-        <form className="routine-form stack" onSubmit={e=>{e.preventDefault(); void submit()}}>
+      <PanelFrame
+        title={routine ? (row.rev ? 'Edit routine' : 'Create routine') : title}
+        ctx={{ ...ctx, close }}
+      >
+        <form
+          className="routine-form stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
           <RoutineBuilder ctx={ctx} draft={draft} row={row} patch={patch} />
-          <details><summary>Notes and tags</summary>
-            {text('notes','Notes')}
-            <label>Tags<input value={plainTags(draft)} onChange={e=>patch({tags:editTags(draft,e.target.value)})}/></label>
+          <details>
+            <summary>Notes and tags</summary>
+            {text('notes', 'Notes')}
+            <label>
+              Tags
+              <input
+                value={plainTags(draft)}
+                onChange={(e) => patch({ tags: editTags(draft, e.target.value) })}
+              />
+            </label>
           </details>
-          {error && <div className="error" role="alert">{error}</div>}
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
           <div className="row routine-save">
-            <button type="button" onClick={close}>Cancel</button>
-            <button className="primary" disabled={pending || ctx.busy}>{pending ? 'Saving…' : routine ? 'Save routine' : 'Save'}</button>
+            <button type="button" onClick={close}>
+              Cancel
+            </button>
+            <button className="primary" disabled={pending || ctx.busy}>
+              {pending ? 'Saving…' : routine ? 'Save routine' : 'Save'}
+            </button>
           </div>
         </form>
       </PanelFrame>
@@ -591,9 +625,9 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                 <details className="wide" open={!!row.rev && !!row.day}>
                   <summary>Schedule and details</summary>
                   <div className="fields">
-                  {dated('Due date', false)}
-                  {pick('priority', 'Priority', ['Normal', 'High', 'Low'])}
-                  {pick('repeat', 'Repeat', ['Never', 'Daily', 'Weekly', 'Monthly'])}
+                    {dated('Due date', false)}
+                    {pick('priority', 'Priority', ['Normal', 'High', 'Low'])}
+                    {pick('repeat', 'Repeat', ['Never', 'Daily', 'Weekly', 'Monthly'])}
                   </div>
                 </details>
               )}
