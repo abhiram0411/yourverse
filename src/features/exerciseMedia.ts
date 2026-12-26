@@ -42,59 +42,146 @@ const squat = [
 ]
 
 export const exercises = [
-  movement('press', 'Bench Press (Barbell)', 'Barbell', 'Chest', ['Shoulders', 'Triceps'],
-    'Have a spotter help you unrack and re-rack the bar.', ...press),
+  movement(
+    'press',
+    'Bench Press (Barbell)',
+    'Barbell',
+    'Chest',
+    ['Shoulders', 'Triceps'],
+    'Have a spotter help you unrack and re-rack the bar.',
+    ...press,
+  ),
   movement('press', 'Bench Press (Dumbbell)', 'Dumbbell', 'Chest', ['Shoulders', 'Triceps'], ...press),
-  movement('row', 'Bent Over Row (Barbell)', 'Barbell', 'Upper Back', ['Biceps', 'Lats'],
+  movement(
+    'row',
+    'Bent Over Row (Barbell)',
+    'Barbell',
+    'Upper Back',
+    ['Biceps', 'Lats'],
     'Soften your knees and hinge at your hips, keeping your back straight.',
     'Pull the bar towards your lower ribs, leading with your elbows.',
-    'Extend your arms again without changing the angle of your torso.'),
+    'Extend your arms again without changing the angle of your torso.',
+  ),
   movement('curl', 'Bicep Curl (Dumbbell)', 'Dumbbell', 'Biceps', ['Forearms'], ...curl),
-  movement('burpee', 'Burpee', 'None', 'Full Body', ['Chest', 'Quadriceps', 'Core'],
+  movement(
+    'burpee',
+    'Burpee',
+    'None',
+    'Full Body',
+    ['Chest', 'Quadriceps', 'Core'],
     'Squat and put your hands on the floor in front of your feet.',
     'Move both feet back into a high plank. Lower your chest and press back up.',
-    'Bring your feet in, jump with your hands overhead and land softly.'),
+    'Bring your feet in, jump with your hands overhead and land softly.',
+  ),
   movement('squat', 'Squat', 'None', 'Quadriceps', ['Glutes', 'Hamstrings'], ...squat),
-  movement('push', 'Push Up', 'None', 'Chest', ['Triceps', 'Core'],
+  movement(
+    'push',
+    'Push Up',
+    'None',
+    'Chest',
+    ['Triceps', 'Core'],
     'Start in a high plank with your hands just wider than your shoulders.',
     'Bend your elbows to lower your chest, keeping your hips in line with your shoulders.',
-    'Push the floor away until your arms are straight.'),
-  movement('squat', 'Squat (Barbell)', 'Barbell', 'Quadriceps', ['Glutes', 'Hamstrings'],
-    'Set the bar across your upper back with a spotter or rack safeties in place.', ...squat),
-  movement('squat', 'Goblet Squat (Dumbbell)', 'Dumbbell', 'Quadriceps', ['Glutes', 'Core'],
-    'Hold one dumbbell close to your chest with both hands.', ...squat),
-  movement('deadlift', 'Romanian Deadlift (Barbell)', 'Barbell', 'Hamstrings', ['Glutes', 'Lower Back'],
+    'Push the floor away until your arms are straight.',
+  ),
+  movement(
+    'squat',
+    'Squat (Barbell)',
+    'Barbell',
+    'Quadriceps',
+    ['Glutes', 'Hamstrings'],
+    'Set the bar across your upper back with a spotter or rack safeties in place.',
+    ...squat,
+  ),
+  movement(
+    'squat',
+    'Goblet Squat (Dumbbell)',
+    'Dumbbell',
+    'Quadriceps',
+    ['Glutes', 'Core'],
+    'Hold one dumbbell close to your chest with both hands.',
+    ...squat,
+  ),
+  movement(
+    'deadlift',
+    'Romanian Deadlift (Barbell)',
+    'Barbell',
+    'Hamstrings',
+    ['Glutes', 'Lower Back'],
     'Stand with the bar in front of your thighs and your knees slightly bent.',
     'Move your hips back and lower the bar close to your legs, keeping your spine neutral.',
-    'Stand by extending your hips, keeping your arms long.'),
-  movement('lunge', 'Reverse Lunge', 'None', 'Quadriceps', ['Glutes', 'Hamstrings'],
+    'Stand by extending your hips, keeping your arms long.',
+  ),
+  movement(
+    'lunge',
+    'Reverse Lunge',
+    'None',
+    'Quadriceps',
+    ['Glutes', 'Hamstrings'],
     'Stand tall and step one foot back, keeping the rear heel lifted.',
     'Bend both knees, lowering the back knee towards the floor.',
-    'Press into the front foot and bring the rear foot forwards. Repeat on the other side.'),
-  movement('overhead', 'Shoulder Press (Dumbbell)', 'Dumbbell', 'Shoulders', ['Triceps'],
+    'Press into the front foot and bring the rear foot forwards. Repeat on the other side.',
+  ),
+  movement(
+    'overhead',
+    'Shoulder Press (Dumbbell)',
+    'Dumbbell',
+    'Shoulders',
+    ['Triceps'],
     'Hold a dumbbell above each shoulder with your forearms upright.',
     'Press overhead while keeping your ribs stacked over your hips.',
-    'Bring the dumbbells back to shoulder height.'),
-  movement('lateral', 'Lateral Raise (Dumbbell)', 'Dumbbell', 'Shoulders', [],
+    'Bring the dumbbells back to shoulder height.',
+  ),
+  movement(
+    'lateral',
+    'Lateral Raise (Dumbbell)',
+    'Dumbbell',
+    'Shoulders',
+    [],
     'Stand upright with a dumbbell on each side.',
     'Lead with the elbows as you raise your arms out to shoulder level.',
-    'Lower both weights without swinging.'),
-  movement('front', 'Front Raise (Dumbbell)', 'Dumbbell', 'Shoulders', [],
+    'Lower both weights without swinging.',
+  ),
+  movement(
+    'front',
+    'Front Raise (Dumbbell)',
+    'Dumbbell',
+    'Shoulders',
+    [],
     'Hold the dumbbells in front of your thighs.',
     'Raise your arms forwards to shoulder height, keeping a slight bend in your elbows.',
-    'Lower slowly to the starting position.'),
-  movement('bridge', 'Glute Bridge', 'None', 'Glutes', ['Hamstrings', 'Core'],
+    'Lower slowly to the starting position.',
+  ),
+  movement(
+    'bridge',
+    'Glute Bridge',
+    'None',
+    'Glutes',
+    ['Hamstrings', 'Core'],
     'Lie on your back with your knees bent, feet flat and arms at your sides.',
     'Lift your hips until your shoulders, hips and knees form a line.',
-    'Lower your hips gently to the floor.'),
-  movement('jack', 'Jumping Jack', 'None', 'Full Body', ['Calves', 'Shoulders'],
+    'Lower your hips gently to the floor.',
+  ),
+  movement(
+    'jack',
+    'Jumping Jack',
+    'None',
+    'Full Body',
+    ['Calves', 'Shoulders'],
     'Stand with your arms by your sides and feet together.',
     'Hop your feet apart while raising both arms overhead.',
-    'Hop back to your starting position, bringing your arms down.'),
-  movement('calf', 'Standing Calf Raise', 'None', 'Calves', [],
+    'Hop back to your starting position, bringing your arms down.',
+  ),
+  movement(
+    'calf',
+    'Standing Calf Raise',
+    'None',
+    'Calves',
+    [],
     'Stand tall with your feet parallel.',
     'Press into the balls of both feet, lifting your heels together.',
-    'Pause briefly, then lower your heels to the floor.'),
+    'Pause briefly, then lower your heels to the floor.',
+  ),
   movement('curl', 'Bicep Curl (Barbell)', 'Barbell', 'Biceps', ['Forearms'], ...curl),
 ]
 
@@ -124,7 +211,7 @@ function joint(a: Point, b: Point, length: number, direction: number) {
   const x = b[0] - a[0]
   const y = b[1] - a[1]
   const d = Math.max(0.01, Math.hypot(x, y))
-  const reach = Math.sqrt(Math.max(0, length * length - d * d / 4)) * direction
+  const reach = Math.sqrt(Math.max(0, length * length - (d * d) / 4)) * direction
   return point((a[0] + b[0]) / 2 - (y * reach) / d, (a[1] + b[1]) / 2 + (x * reach) / d, a[2])
 }
 
@@ -143,8 +230,11 @@ function pose({ motion, equipment }: Exercise, phase: number) {
   const plank = push ? 1 : burpee ? ease(0.17, 0.31, phase) - ease(0.51, 0.65, phase) : 0
   const lower = push ? rep : ease(0.31, 0.41, phase) - ease(0.41, 0.51, phase)
   const reach = burpee ? ease(0.65, 0.83, phase) - ease(0.87, 1, phase) : 0
-  const jump = burpee ? 9 * Math.max(0, 1 - ((phase - 0.85) / 0.08) ** 2)
-    : jack ? 4 * Math.abs(Math.sin(phase * 2 * Math.PI)) : 0
+  const jump = burpee
+    ? 9 * Math.max(0, 1 - ((phase - 0.85) / 0.08) ** 2)
+    : jack
+      ? 4 * Math.abs(Math.sin(phase * 2 * Math.PI))
+      : 0
   const calfLift = motion === 'calf' ? 4 * rep : 0
   let hip = point(0, 46 + jump + calfLift)
   let tilt = 0
@@ -225,7 +315,11 @@ function pose({ motion, equipment }: Exercise, phase: number) {
     } else if (motion === 'lateral' || jack) {
       const degrees = 172 - rep * (jack ? 158 : 82)
       const raise = (radius: number) =>
-        point(0, arm[1] + radius * Math.cos(degrees * rad), sign * (8 + radius * Math.sin(degrees * rad)))
+        point(
+          0,
+          arm[1] + radius * Math.cos(degrees * rad),
+          sign * (8 + radius * Math.sin(degrees * rad)),
+        )
       elbow = raise(15)
       hand = raise(29)
       hand[0] += 3
@@ -296,7 +390,8 @@ export function drawExercise(c: CanvasRenderingContext2D, exercise: Exercise, ph
   function shade(w: number, color: string) {
     const g = c.createLinearGradient(-w, 0, w, 0)
     const edge = color === warm ? '#a5301e' : color === skin ? '#6b392c' : '#152a47'
-    const shine = color === warm ? '#ffb068' : color === skin ? '#e2a179' : color === navy ? '#44648f' : '#c3d5e4'
+    const shine =
+      color === warm ? '#ffb068' : color === skin ? '#e2a179' : color === navy ? '#44648f' : '#c3d5e4'
     g.addColorStop(0, edge)
     g.addColorStop(0.42, color)
     g.addColorStop(0.77, shine)
@@ -353,19 +448,22 @@ export function drawExercise(c: CanvasRenderingContext2D, exercise: Exercise, ph
     c.rotate(rotation)
     c.save()
     c.scale(frontal ? 1.18 : 1, length / 26)
-    shape('M-6 -2 Q-11 1-6 11 Q-4 15-6 22 L6 22 Q5 18 7 12 Q11 4 7 0 Q2-4-6-2Z',
-      shade(9, active('Upper Back') ? warm : suit))
+    shape(
+      'M-6 -2 Q-11 1-6 11 Q-4 15-6 22 L6 22 Q5 18 7 12 Q11 4 7 0 Q2-4-6-2Z',
+      shade(9, active('Upper Back') ? warm : suit),
+    )
     shape('M-6 11 Q-3 15 6.5 13 L5.8 18 Q-1 17-5 19Z', '#33567f70', false)
     shape('M-5 1 Q1-2 7 0 Q10 3 7 8 Q3 11-4 7Z', shade(9, active('Chest') ? warm : suit))
     if (frontal) shape('M1 1 V9 H0Z', '#233f6b66', false)
-    shape('M-6 20 L6.3 20 Q9 24 4 30 Q-1 33-7 30 Q-10 27-6 20Z',
-      shade(7, active('Glutes') ? warm : navy))
+    shape(
+      'M-6 20 L6.3 20 Q9 24 4 30 Q-1 33-7 30 Q-10 27-6 20Z',
+      shade(7, active('Glutes') ? warm : navy),
+    )
     shape('M-6 20 H6 V21.5 H-6Z', '#699df6', false)
     c.restore()
     c.rotate(motion === 'bridge' ? -Math.PI / 2 - rotation : 0)
     shape('M-2.7-7 L-3-1 Q0 1 3-1 L2-6Z', shade(3, skin))
-    shape('M-4-10 Q-4-16 1-16 Q5-16 5-11 L6-9 5-8 4.5-5 Q2-3-2-6 L-4-10Z',
-      shade(5, skin))
+    shape('M-4-10 Q-4-16 1-16 Q5-16 5-11 L6-9 5-8 4.5-5 Q2-3-2-6 L-4-10Z', shade(5, skin))
     shape('M-4-7 Q-8-13-3-16 Q0-18 6-16 Q7-12 4-12 L1-12 0-9 Q-2-10-2-7Z', '#142842')
     oval(0, -8.8, 0.87, 1.25, '#cd8960')
     oval(3.7, -10, 0.5, 0.32, '#261819')

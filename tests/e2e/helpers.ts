@@ -13,9 +13,24 @@ export const test = base.extend<{ workspace: Page }>({
     await run(page)
     expect(errors, 'Unexpected client errors').toEqual([])
   },
-  workspace: async ({ page }, run) => {
-    await signup(page)
-    await run(page)
+  workspace: async ({ page, baseURL }, run) => {
+    const fixture = await signup(page)
+    try {
+      await run(page)
+    } finally {
+      // The in-memory server has the same 50-member admission limit as the beta.
+      // Release only this fixture's account while its original session is still active.
+      if (baseURL === 'http://127.0.0.1:4173') {
+        const response = await page.request.get('/api/local')
+        if (response.ok() && (await response.json()).user?.email === fixture.email) {
+          const cleanup = await page.request.post('/api/local', {
+            headers: { Origin: baseURL },
+            data: { action: 'delete', password: fixture.password },
+          })
+          expect(cleanup.ok()).toBe(true)
+        }
+      }
+    }
   },
 })
 

@@ -42,12 +42,15 @@ test('the logo and both palettes carry through sign-in into the workspace', asyn
   const user = account()
   const logo = '.brand img[src="/icon.svg"]'
   const palette = (selector: string) =>
-    page.locator(selector).first().evaluate((node) => {
-      const style = getComputedStyle(node)
-      return ['--bg', '--surface', '--text', '--accent', '--tint', '--border', '--focus'].map(
-        (key) => style.getPropertyValue(key).trim(),
-      )
-    })
+    page
+      .locator(selector)
+      .first()
+      .evaluate((node) => {
+        const style = getComputedStyle(node)
+        return ['--bg', '--surface', '--text', '--accent', '--tint', '--border', '--focus'].map((key) =>
+          style.getPropertyValue(key).trim(),
+        )
+      })
   await page.goto('/')
   for (const theme of ['light', 'dark']) {
     if (theme === 'dark') await button(page, 'Switch to dark mode').click()
