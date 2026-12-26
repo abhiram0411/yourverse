@@ -1,0 +1,25 @@
+name: Check YourVerse before review
+on:
+  push:
+    branches: ['checks/ui12-gate']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b2db6382dfd5aa57958d7a8f700255fd20f143e1
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install chromium
+      - run: node --test scripts/test-providers.mjs
+      - run: npm run check
+        env:
+          VYRA_DB: memory://
