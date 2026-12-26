@@ -197,6 +197,50 @@ test('Tasks and Fitness have separate targets on a laptop', async ({ workspace: 
 
 test.describe('small touch screen', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 670 } })
+  test('phone alerts require permission and a separate opt-in for workout names', async ({
+    workspace: page,
+  }) => {
+    // Simulate the browser permission UI. This test never triggers a system notification.
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'Notification', {
+        configurable: true,
+        value: class {
+          static permission = 'default'
+          static async requestPermission() {
+            this.permission = 'granted'
+            return this.permission
+          }
+          close() {}
+        },
+      })
+    })
+    const dialog = page.getByRole('dialog')
+    await button(page, 'Modules').tap()
+    await button(dialog, 'Settings').tap()
+    await button(page, 'Reminders').tap()
+    const names = dialog.getByLabel('Show workout and exercise names on this device')
+    await expect(names).toHaveCount(0)
+    await button(dialog, 'Allow browser notifications').tap()
+    await expect(dialog.getByLabel('Browser alerts while open')).toBeChecked()
+    await expect(names).not.toBeChecked()
+    await names.check()
+    await fits(page)
+    await button(dialog, 'Save').tap()
+    await expect(dialog).toBeHidden()
+    await button(page, 'Reminders').tap()
+    await expect(names).toBeChecked()
+    await button(dialog, 'Close').tap()
+    await expect(dialog).toBeHidden()
+    await page.evaluate(() => {
+      Object.defineProperty(Notification, 'permission', { value: 'denied' })
+    })
+    await button(page, 'Reminders').tap()
+    await expect(dialog.getByText(/Notifications are blocked/)).toBeVisible()
+    await expect(dialog.getByLabel('Due reminders')).toBeChecked()
+    await expect(names).toHaveCount(0)
+    await fits(page)
+  })
+
   test('a camera photo and reason save without completing a form or uploading on cancel', async ({
     workspace: page,
   }) => {

@@ -80,7 +80,26 @@ export async function save(op: string, changes: Entry[], discard: string[]) {
     )
   if (discard.length) await account({ action: 'discard', hashes: discard }).catch(() => undefined)
 }
+export async function registerPush(owner:string, sub:PushSubscription) {
+  if ((await session())?.user.id!==owner) throw new SignInRequired()
+  check((await db().rpc('update_phone',{subscription:sub.toJSON(),disconnect:false})).error)
+}
+
+export async function stopPush(owner:string) {
+  if(!('serviceWorker' in navigator))return
+  const reg=await navigator.serviceWorker.getRegistration()
+  const sub=await reg?.pushManager?.getSubscription()
+  if(!sub)return
+  if ((await session())?.user.id!==owner) throw new SignInRequired()
+  try {
+    check((await db().rpc('update_phone',{subscription:sub.toJSON(),disconnect:true})).error)
+  } finally {
+    await sub.unsubscribe()
+  }
+}
+
 export async function end(userId: string, remove: boolean) {
+  if(import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY)await stopPush(userId).catch(()=>{})
   if (remove) await account({ action: 'delete', userId })
   check((await db().auth.signOut({ scope: 'local' })).error)
 }

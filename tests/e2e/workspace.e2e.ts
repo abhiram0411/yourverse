@@ -70,6 +70,40 @@ test('a due task is shared by Home, Calendar, Tasks and old Planner bookmarks', 
   expect(await records(page, 'tasks')).toMatchObject([{ title }])
 })
 
+test('a reminder on a saved note survives reload and can be removed without touching the note', async ({
+  workspace: page,
+}) => {
+  await openModule(page, 'Notes')
+  const title = 'Check the reserved books'
+  await save(await add(page, 'note', title))
+  const card = page.getByRole('article').filter({ hasText: title })
+  const remind = button(card, 'Remind me')
+  const dialog = page.getByRole('dialog', { name: 'Remind me' })
+  const when = dialog.getByLabel('Reminder time')
+  await remind.press('Enter')
+  await when.fill('2020-01-01T12:00')
+  await button(dialog, 'Save reminder').click()
+  await expect(dialog.getByRole('alert')).toContainText(/future/)
+  const future = await page.evaluate(() => {
+    const date = new Date()
+    date.setDate(date.getDate() + 2)
+    return date.toLocaleDateString('sv-SE') + 'T14:30'
+  })
+  await when.fill(future)
+  await button(dialog, 'Save reminder').click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await remind.click()
+  await expect(when).toHaveValue(future)
+  await button(dialog, 'Remove reminder').click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await remind.click()
+  await expect(when).toBeVisible()
+  await expect(button(dialog, 'Remove reminder')).toHaveCount(0)
+  expect(await records(page, 'notes')).toMatchObject([{ title }])
+})
+
 test('a screenshot and its reason move from Inbox to Entertainment and stay searchable', async ({
   workspace: page,
 }) => {

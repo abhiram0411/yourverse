@@ -588,7 +588,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
                   true,
                 )}
               {kind === 'tasks' && (
-                <details className="wide" open={!!row.day}>
+                <details className="wide" open={!!row.rev && !!row.day}>
                   <summary>Schedule and details</summary>
                   <div className="fields">
                   {dated('Due date', false)}

@@ -227,6 +227,15 @@ export default function Workspace(props: Props) {
     error,
     toggle,
   }
+  useEffect(()=>{
+    if(!navigator.serviceWorker || panel || busy || !profile.rev)return
+    const openReminder=(event:MessageEvent)=>{
+      if(!event.source || event.source!==navigator.serviceWorker.controller || event.data?.type!=='open-reminder')return
+      if(['/app','/app/calendar','/app/fitness'].includes(event.data.path))navigate(event.data.path)
+    }
+    navigator.serviceWorker.addEventListener('message',openReminder)
+    return ()=>navigator.serviceWorker.removeEventListener('message',openReminder)
+  },[panel,busy,profile.rev,navigate])
   const dueRows = reminders(rows, profile, today, time)
   const current = profile.rev ? panel : { type: 'edit' as const, row: profile }
   return (

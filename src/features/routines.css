@@ -378,12 +378,14 @@
 .routine-chart {
   display: flex;
   gap: 2px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--border);
   background: repeating-linear-gradient(0deg, transparent 0 34px, var(--border) 34px 35px);
 }
 .routine-chart button {
   flex: 1;
   align-items: flex-end;
+  min-width: 24px;
   height: 106px;
   border-radius: 4px;
   padding: 0;

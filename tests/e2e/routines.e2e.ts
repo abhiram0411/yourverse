@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { accessible, button, fits, openModule, records, test } from './helpers'
 
-test('a routine saves grouped sets, rest intervals and notes without logging a workout', async ({
+test('starting a saved routine keeps the original sets and starts rest after logging a set', async ({
   workspace: page,
 }) => {
   await openModule(page, 'Fitness')
@@ -44,6 +44,31 @@ test('a routine saves grouped sets, rest intervals and notes without logging a w
       ],
     },
   ])
+  await button(reopened, 'Cancel').click()
+  await button(page, 'Start workout').click()
+  const clock = page.getByLabel('Workout in progress', { exact: true })
+  await expect(clock.getByRole('timer')).toBeVisible()
+  await expect(clock).not.toContainText('Rest ·')
+  await page.getByLabel('Set 1 reps').fill('5')
+  await button(page, 'Log set').first().click()
+  const remaining = async () => Number((await clock.textContent())?.match(/Rest · (\d+) s/)?.[1])
+  await expect.poll(remaining).toBeGreaterThan(0)
+  const start = await remaining()
+  await expect.poll(remaining).toBeLessThan(start)
+  await page.reload()
+  await expect(clock).toContainText(/Rest · \d+ s/)
+  await expect(page.getByLabel('Set 1 reps')).toHaveValue('5')
+  const logs = await records(page, 'workouts')
+  expect(logs).toHaveLength(2)
+  expect(logs.find((row) => row.status === 'Template')?.sets).toMatchObject([
+    { reps: 6, rest: 180 },
+    { reps: 8 },
+  ])
+  expect(logs.find((row) => row.status === 'Active')?.sets).toMatchObject([
+    { reps: 5, actual: true },
+    { reps: 8, actual: false },
+  ])
+  await fits(page)
 })
 
 test('the exercise demonstration plays on demand, pauses and supports keyboard scrubbing', async ({

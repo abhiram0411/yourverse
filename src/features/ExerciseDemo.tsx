@@ -47,12 +47,16 @@ function Player({ exercise }: { exercise: Exercise }) {
       : null
     observer?.observe(el)
     document.addEventListener('visibilitychange', update)
-    const setting = new MutationObserver(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    function pauseIfNeeded() {
       if (prefersStill()) setPlaying(false)
-    })
+    }
+    motion.addEventListener('change', pauseIfNeeded)
+    const setting = new MutationObserver(pauseIfNeeded)
     setting.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
     return () => {
       document.removeEventListener('visibilitychange', update)
+      motion.removeEventListener('change', pauseIfNeeded)
       observer?.disconnect()
       setting.disconnect()
     }
@@ -97,12 +101,13 @@ function Player({ exercise }: { exercise: Exercise }) {
 
     let previous = performance.now()
     const render = (now: number) => {
+      if (!slider.current) return
       const dt = now - previous
       if (dt >= 1000 / 30 - 1) {
         phase.current = (phase.current + Math.min(100, dt) / duration) % 1
         previous = now
         drawExercise(context, exercise, phase.current)
-        slider.current!.value = String(Math.round(phase.current * 1000))
+        slider.current.value = String(Math.round(phase.current * 1000))
       }
       frame = requestAnimationFrame(render)
     }

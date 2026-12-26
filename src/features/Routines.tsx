@@ -23,7 +23,7 @@ const rests = [0, 15, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300, 360, 480
 const equipment = ['None', 'Barbell', 'Dumbbell', 'Bench', 'Cable', 'Kettlebell', 'Machine', 'Band', 'Other']
 const bodyAreas = [...new Set([
   ...exercises.flatMap((ex) => [ex.muscle, ...ex.secondary]),
-  ...muscles.filter((m) => !['Full body', 'Upper body', 'Lower body'].includes(m)),
+  'Arms', 'Back', 'Legs',
 ])].sort()
 
 function Options({ choices }: { choices: string[] }) {
@@ -183,7 +183,8 @@ function Library({ items, watch, selected, add, full }: LibraryProps) {
     (!target || item.muscle === target) &&
     normalize(item.name).includes(normalize(query)),
   )
-  const duplicate = custom && items.some((item) => normalize(item.name) === normalize(custom.name))
+  const duplicate = custom && (Boolean(findExercise(custom.name)) ||
+    items.some((item) => normalize(item.name) === normalize(custom.name)))
   return (
     <section
       className="routine-library"
@@ -258,11 +259,12 @@ function Library({ items, watch, selected, add, full }: LibraryProps) {
                 <button
                   type="button"
                   className="routine-choice"
-                  aria-label={(findExercise(item.name) ? 'Watch ' : 'View ') + item.name}
+                    aria-description={item.muscle || 'Custom exercise'}
+                    aria-label={(findExercise(item.name) ? 'Watch ' : 'View ') + item.name}
                   onClick={() => watch(item)}
                 >
                   <ExerciseThumb name={item.name} />
-                  <span>{item.name}<small>{item.muscle || 'Custom exercise'}</small></span>
+                  <span>{item.name}<small aria-hidden="true">{item.muscle || 'Custom exercise'}</small></span>
                   {findExercise(item.name) && <Play size={15} aria-hidden="true" />}
                 </button>
               </div>
@@ -427,6 +429,7 @@ function ExerciseCard({ ctx, row, group, ordinal, count, draft, watch, replace, 
     replace(sets.map((s, i) => ({
       ...s,
       exercise: next,
+      ...(known?.equipment === 'None' && !Number.isFinite(s.weight) && { weight: 0 }),
       ...(i === 0 && { muscle: known?.muscle, equipment: known?.equipment }),
     })))
   }
@@ -520,13 +523,14 @@ export function RoutineBuilder(props: Builder) {
   const items = useMemo(() => catalogue(ctx.rows), [ctx.rows])
   const layout = useRef<HTMLDivElement>(null)
   const full = sets.length >= 100
-  const unstarted = sets.length === 1 && !sets[0].exercise && !sets[0].reps &&
-    !Number.isFinite(sets[0].weight) && !sets[0].note && !sets[0].rest
+  const last = sets.at(-1)
+  const unstarted = last && !last.exercise && !last.reps &&
+    !Number.isFinite(last.weight) && !last.note && !last.rest
 
   function add(item: Movement) {
     if (full) return
     const next = asSet(item, draft.status === 'Active' || draft.status === 'Completed')
-    patch({ sets: [...(unstarted && item.name ? [] : sets), next] })
+    patch({ sets: [...(unstarted && item.name ? sets.slice(0, -1) : sets), next] })
     show(undefined)
     // Take narrow screens back to the new exercise after choosing from the library.
     requestAnimationFrame(() => {

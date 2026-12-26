@@ -20,7 +20,7 @@ export function activityWeek(page:Page, rows:Entry[], profile:Entry, end:string)
   const days = Array.from({length:7},(_,i)=>({day:shift(end,i-6),value:0}))
   for(const r of page === 'Calendar' ? agendaRows(rows): rows) {
     if(profile.hidden?.includes(modules[r.kind]) || mark(r,'archive')) continue
-    if(page==='Calendar' ? !scheduled(r) : modules[r.kind]!==page) continue
+    if(page==='Calendar' ? !scheduled(r) : page==='Collections' ? !['captures','discoveries','shows','notes'].includes(r.kind) : modules[r.kind]!==page) continue
     if(page==='Planner' && (r.kind!=='tasks' || !r.done)) continue
     if(r.kind==='inventory' && !r.garment) continue
     const stamp = Date.parse((page==='Planner'?r.updated:r.created) || '')

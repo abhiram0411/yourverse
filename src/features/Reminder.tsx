@@ -93,7 +93,11 @@ export function Reminder({ ctx, due }: { ctx: Context; due: Entry[] }) {
               </button>
             )}
             {!!scheduled.length && <button onClick={() => ctx.edit(scheduled[0])}>Open reminder</button>}
-            <button onClick={() => dismiss(key)}>Dismiss reminder</button>
+            <button onClick={()=>{
+              const custom=scheduled.filter(r=>mark(r,'remindAt'))
+              if(custom.length)void ctx.write(custom.map(r=>({...r,dismissed:true})))
+              dismiss(key)
+            }}>Dismiss reminder</button>
           </div>
         </div>
       )}

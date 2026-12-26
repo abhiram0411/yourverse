@@ -1,3 +1,4 @@
+import { PhonePush } from './PhonePush'
 import { showWorkoutNames, setWorkoutNames } from './workoutAlerts'
 import { useState } from 'react'
 import { PanelFrame, type Context } from '../workspace'
@@ -171,7 +172,7 @@ export function Tools({
           changes[label] = values.has('off' + label) ? 'off' : String(values.get(label) || '')
         if(permission==='granted'){
           changes.alerts = alerts ? 'yes' : ''
-          setWorkoutNames(profile,alerts && values.has('exerciseNames'))
+          if(!alerts || !values.has('exerciseNames'))setWorkoutNames(profile,false)
         }
       } else {
         const value = String(values.get('budget') || '')
@@ -179,7 +180,11 @@ export function Tools({
       }
       const updated = withPreferences(profile, changes)
       if (remind) updated.reminders = values.has('enabled')
-      void ctx.write([updated])
+      void ctx.write([updated]).then(saved=>{
+        if(saved && remind && alerts && values.has('exerciseNames')) {
+          try {setWorkoutNames(profile,true)} catch { /* Default to generic messages if storage is blocked. */ }
+        }
+      })
     } catch (err) {
       fail((err as Error).message)
     }
@@ -243,7 +248,7 @@ export function Tools({
                 Due reminders
               </label>
               <small>
-                While YourVerse is open, in {profile.zone}. Clear a daily time to stop it. Scheduled
+                Times use {profile.zone}. Clear a daily time to stop it. Scheduled
                 items use their own time unless you set a different reminder here.
               </small>
               {schedules.map((name, i) => (
@@ -271,7 +276,7 @@ export function Tools({
               ))}
               <p>
                 {permission === 'unsupported'
-                  ? 'This browser supports in-app reminders only.'
+                  ? 'Use a supported browser for phone alerts. On iPhone, add YourVerse to the Home Screen and open it there.'
                   : permission === 'denied'
                     ? 'Notifications are blocked. Reminders still appear here.'
                     : 'Get reminders and rest alerts. The workout timer refreshes while the app is running. Your phone can delay alerts when locked.'}
@@ -287,6 +292,7 @@ export function Tools({
                     Show workout and exercise names on this device
                   </label>}
                   {alerts && <small>Names can be visible on the lock screen.</small>}
+                  <PhonePush userId={ctx.session.user?.id}/>
                   </>
               ) : (
                 permission === 'default' && (
