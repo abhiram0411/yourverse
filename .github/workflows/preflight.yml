@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 0f03c8696cc5ed052e0a47d66ebcbcac554e5383
+          ref: f52a090fb47291146a454f6a619b257a12ab2164
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -43,7 +43,7 @@ jobs:
           const data=entry+(await Promise.all(hosted.map(async name=>(await fetch(origin+'/assets/'+name,{redirect:'error'})).text()))).join('\n')
           console.log('Public entry files',bundles.length,'workspace files',hosted.length)
           const url=data.match(/https:\/\/[a-z]{20}\.supabase\.co/)?.[0]
-          const key=data.match(/sb_publishable_[a-zA-Z0-9_-]{32}/)?.[0]
+          const key=data.match(/sb_publishable_[a-zA-Z0-9_-]{31}/)?.[0]
           if(!key||url!=='https://ptzqwplchzetxxzltbvu.supabase.co')throw Error('missing public browser settings '+!!url+' '+!!key)
           fs.writeFileSync('.env.production.local','VITE_SUPABASE_URL='+url+'\nVITE_SUPABASE_PUBLISHABLE_KEY='+key+'\n')
           JS

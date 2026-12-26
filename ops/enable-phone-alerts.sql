@@ -10,7 +10,7 @@ begin
  delete from vyra.dispatch_tickets where expires_at<=now();
  if exists(select from vyra.dispatch_tickets) then return; end if;
  select project_url into base from vyra.phone_server where singleton;
- if base is null or base !~ '^https://[a-z0-9]+[.]supabase[.]co then return; end if;
+ if base is null or base !~ '^https://[a-z0-9]+[.]supabase[.]co$' then return; end if;
  if not exists(select from vyra.phone_queue where retry_at<=now())
    and (public.phone_key() is not null or exists(select from vyra.phone_server
      where singleton and initialized)) then return; end if;
