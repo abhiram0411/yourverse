@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: c7b078f90036361cf5b8931a11ef6c2c14138537
+          ref: 0f03c8696cc5ed052e0a47d66ebcbcac554e5383
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -36,11 +36,24 @@ jobs:
           \i supabase/migrations/008_phone_alerts.sql
           create schema vault;
           create table vault.decrypted_secrets(id uuid primary key default gen_random_uuid(), decrypted_secret text, name text);
-          create function vault.create_secret(text,text) returns uuid language sql as $
+          create function vault.create_secret(text,text) returns uuid language sql as $$
            insert into vault.decrypted_secrets(decrypted_secret,name) values($1,$2) returning id
-          $;
+          $$;
           \i supabase/migrations/009_phone_dispatch.sql
-          do $
+          create schema extensions;
+          create extension pgcrypto with schema extensions;
+          create schema net;
+          create schema cron;
+          create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns int language sql as $$ select 1 $$;
+          create function cron.schedule(text,text,text) returns int language sql as $$ select 1 $$;
+          \i ops/enable-phone-alerts.sql
+          update vyra.phone_server set project_url='https://example.supabase.co';
+          select vyra.dispatch_pending();
+          do $$ begin assert (select count(*)=1 from vyra.dispatch_tickets); end $$;
+          delete from vyra.dispatch_tickets;
+          select vyra.dispatch_pending();
+          do $$ begin assert not exists(select from vyra.dispatch_tickets); end $$;
+          do $$
           declare value1 text:=repeat('b',64);
           begin
            assert not has_function_privilege('anon','public.phone_key()','execute');
@@ -59,7 +72,7 @@ jobs:
            assert public.redeem_phone_dispatch(value1)->>'privateKey'=repeat('d',43);
            insert into vyra.dispatch_tickets values(value1,now()-interval '30 seconds');
            assert public.redeem_phone_dispatch(value1) is null;
-          end $;
+          end $$;
           set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
           insert into auth.users values(auth.uid()),('bbbbbbbb-0000-4000-8000-000000000002');
           insert into public.profiles(id,rev,created,updated,title,currency,zone,reminders,notes)
@@ -105,7 +118,8 @@ jobs:
           end $$;
           rollback;
           PG
-          sed -e '/009_phone_dispatch.sql/r supabase/migrations/009_phone_dispatch.sql' -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
+          sed '/^create extension/d' ops/enable-phone-alerts.sql > "$RUNNER_TEMP/enable.sql"
+          sed -e "/enable-phone-alerts.sql/r $RUNNER_TEMP/enable.sql" -e '/009_phone_dispatch.sql/r supabase/migrations/009_phone_dispatch.sql' -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
       - name: Check background dispatcher
         if: always()
         run: |
