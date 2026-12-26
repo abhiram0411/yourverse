@@ -1,0 +1,114 @@
+name: Check YourVerse before review
+on:
+  push:
+    branches: ['checks/ui12-assets']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 529fdc25bf1a528ca4710d38a1321f741aa2c66b
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install chromium
+      - run: node --test scripts/test-providers.mjs
+      - name: Test dual-mode browser and member release
+        env:
+          VITE_SITE_URL: https://yourverse-workspace.pages.dev
+          VITE_ENABLE_GITHUB: 'true'
+          VITE_ENABLE_GOOGLE: 'true'
+          VITE_ENABLE_APPLE: 'false'
+          VITE_ENABLE_EMAIL: 'true'
+          VITE_BROWSER_OPTION: 'true'
+          VITE_DEVICE_ONLY: 'false'
+          VITE_EDGE_ACCOUNT: 'true'
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          const origin=process.env.VITE_SITE_URL
+          const response=await fetch(origin,{redirect:'error'})
+          if(!response.ok) throw Error('existing site not reachable')
+          const html=await response.text()
+          const bundles=Array.from(html.matchAll(/(?:href|src)="(\/assets\/[-_.a-zA-Z0-9]+\.js)"/g),m=>m[1])
+          const entry=(await Promise.all(bundles.map(async path=>(await fetch(origin+path,{redirect:'error'})).text()))).join('\n')
+          const hosted=[...new Set(Array.from(entry.matchAll(/(?:\/assets\/|\.\/|["'])((?:hosted|workspace)-[A-Za-z0-9_-]+\.js)/g),m=>m[1]))]
+          const data=entry+(await Promise.all(hosted.map(async name=>(await fetch(origin+'/assets/'+name,{redirect:'error'})).text()))).join('\n')
+          console.log('Public entry files',bundles.length,'workspace files',hosted.length)
+          const url=data.match(/https:\/\/[a-z]{20}\.supabase\.co/)?.[0]
+          const key=data.match(/sb_publishable_[a-zA-Z0-9_-]{31}/)?.[0]
+          if(!key||url!=='https://ptzqwplchzetxxzltbvu.supabase.co')throw Error('missing public browser settings '+!!url+' '+!!key)
+          fs.writeFileSync('.env.production.local','VITE_SUPABASE_URL='+url+'\nVITE_SUPABASE_PUBLISHABLE_KEY='+key+'\n')
+          JS
+          npm run build
+          npm run test:release
+          node scripts/check-github.mjs
+          node scripts/check-device.mjs
+      - name: Package only verified static browser files for Pages Direct Upload
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/pack" @noble/hashes@1.8.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import path from 'node:path'
+          import {createHash} from 'node:crypto'
+          import {createRequire} from 'node:module'
+          const {blake3}=createRequire(process.env.RUNNER_TEMP+'/pack/package.json')('@noble/hashes/blake3')
+          const types={html:'text/html; charset=UTF-8',js:'application/javascript; charset=UTF-8',css:'text/css; charset=UTF-8',json:'application/json',txt:'text/plain; charset=UTF-8',xml:'application/xml',webmanifest:'application/manifest+json',woff2:'font/woff2',woff:'font/woff',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',svg:'image/svg+xml',ico:'image/x-icon',wasm:'application/wasm',gz:'application/octet-stream'}
+          fs.mkdirSync('packages')
+          const list=[]
+          let part=0,size=0
+          function emit(name,encoded){
+            for(let i=0;i<encoded.length;i+=12000){
+              if(size>=2100000){part++;size=0}
+              fs.appendFileSync('packages/out'+part+'.txt',['FRAME',name,i/12000,encoded.slice(i,i+12000)].join(' ')+'\n')
+              size+=12000
+            }
+          }
+          for (const name of fs.readdirSync('dist',{recursive:true}).sort()){
+            const file='dist/'+name
+            if(!fs.statSync(file).isFile())continue
+            const ext=path.extname(name).slice(1)
+            if(!/^[a-zA-Z0-9_.@/+-]+$/.test(name)||(!types[ext]&&!['_headers','_redirects'].includes(name)))throw Error('Unexpected asset '+name)
+            const bytes=fs.readFileSync(file)
+            if(bytes.includes("sb_secret_"))console.log("Validate key pattern in",name,bytes.toString().match(/sb_secret_[\w-]*/g).map(t=>t.length))
+            if(/sb_secret_[\w-]{16,}|-----BEGIN (?:EC |RSA )?PRIVATE KEY-----/.test(bytes.toString()))throw Error('Unwanted server asset')
+            const data=bytes.toString('base64')
+            const hash=Buffer.from(blake3(Buffer.from(data+ext))).toString('hex').slice(0,32)
+            const sha=createHash('sha256').update(bytes).digest('hex')
+            const id='asset'+list.length
+            list.push({id,name:'/'+name,sha,hash,size:bytes.length,type:types[ext]||'text/plain'})
+            emit(id,data)
+          }
+          emit('packed',Buffer.from(JSON.stringify(list)).toString('base64'))
+          console.log('Prepared',list.length,'public files in',part+1,'parts')
+          if(part>8)throw Error('Additional range needed')
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-release-parts
+          path: packages/*.txt
+          retention-days: 1
+  readback:
+    needs: verify
+    strategy:
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: public-release-parts
+      - shell: bash
+        run: |
+          file="out${{ matrix.part }}.txt"
+          if test -f "$file"; then cat "$file"; else echo 'No assets in this range'; fi
