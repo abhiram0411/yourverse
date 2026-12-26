@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: f52a090fb47291146a454f6a619b257a12ab2164
+          ref: 529fdc25bf1a528ca4710d38a1321f741aa2c66b
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -51,3 +51,34 @@ jobs:
           npm run test:release
           node scripts/check-github.mjs
           node scripts/check-device.mjs
+      - name: Package only verified static browser files for Pages Direct Upload
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/pack" @noble/hashes@1.8.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import path from 'node:path'
+          import {createHash} from 'node:crypto'
+          import {createRequire} from 'node:module'
+          const {blake3}=createRequire(process.env.RUNNER_TEMP+'/pack/package.json')('@noble/hashes/blake3')
+          const types={html:'text/html; charset=UTF-8',js:'application/javascript; charset=UTF-8',css:'text/css; charset=UTF-8',json:'application/json',txt:'text/plain; charset=UTF-8',xml:'application/xml',webmanifest:'application/manifest+json',woff2:'font/woff2',woff:'font/woff',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',svg:'image/svg+xml',ico:'image/x-icon',wasm:'application/wasm',gz:'application/octet-stream'}
+          const list=[]
+          function emit(name,encoded){
+            for(let i=0;i<encoded.length;i+=12000)console.log('FRAME',name,i/12000,encoded.slice(i,i+12000))
+          }
+          for (const name of fs.readdirSync('dist',{recursive:true}).sort()){
+            const file='dist/'+name
+            if(!fs.statSync(file).isFile())continue
+            const ext=path.extname(name).slice(1)
+            if(!/^[a-zA-Z0-9_.@/+-]+$/.test(name)||(!types[ext]&&!['_headers','_redirects'].includes(name)))throw Error('Unexpected asset '+name)
+            const bytes=fs.readFileSync(file)
+            if(/sb_secret_|-----BEGIN (?:EC |RSA )?PRIVATE KEY-----/.test(bytes.toString()))throw Error('Unwanted server asset')
+            const data=bytes.toString('base64')
+            const hash=Buffer.from(blake3(Buffer.from(data+ext))).toString('hex').slice(0,32)
+            const sha=createHash('sha256').update(bytes).digest('hex')
+            const id='asset'+list.length
+            list.push({id,name:'/'+name,sha,hash,size:bytes.length,type:types[ext]||'text/plain'})
+            emit(id,data)
+          }
+          emit('packed',Buffer.from(JSON.stringify(list)).toString('base64'))
+          console.log('Prepared',list.length,'public files')
+          JS

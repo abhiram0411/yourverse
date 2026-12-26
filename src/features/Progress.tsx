@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pageLabel, type Page } from '../contract'
-import { modules, scheduled, shift, type Entry } from '../model'
+import { displayDate, modules, scheduled, shift, type Entry } from '../model'
 import { mark, agendaRows } from '../organize'
 import type { Context } from '../workspace'
 import './progress.css'
@@ -15,7 +15,7 @@ const metrics: Partial<Record<Page, string>> = {
   Shopping: 'Wishes saved',
   Entertainment: 'Titles added',
 }
-export function activityWeek(page: Page, rows: Entry[], profile: Entry, end: string) {
+function activityWeek(page: Page, rows: Entry[], profile: Entry, end: string) {
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: profile.zone })
   const days = Array.from({ length: 7 }, (_, i) => ({ day: shift(end, i - 6), value: 0 }))
   for (const r of page === 'Calendar' ? agendaRows(rows) : rows) {
@@ -50,13 +50,7 @@ export function Progress({ ctx, day }: { ctx: Context; day: string }) {
   const points = activityWeek(page, rows, profile, shift(day, offset))
   const total = points.reduce((sum, p) => sum + p.value, 0)
   const peak = Math.max(1, ...points.map((p) => p.value))
-  const label = (date: string) =>
-    new Date(date + 'T12:00Z').toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
-  const caption = label(points[0].day) + ' – ' + label(points[6].day)
+  const caption = displayDate(points[0].day) + ' – ' + displayDate(points[6].day)
   const active = index == null ? null : points[index]
   const graph = (
     <div className="activity-body">
@@ -94,7 +88,7 @@ export function Progress({ ctx, day }: { ctx: Context; day: string }) {
           <button
             key={date}
             aria-pressed={i === index}
-            aria-label={label(date) + ' · ' + value}
+            aria-label={displayDate(date) + ' · ' + value}
             onClick={() => inspect(i)}
             onFocus={() => inspect(i)}
             onPointerEnter={() => inspect(i)}
@@ -102,13 +96,13 @@ export function Progress({ ctx, day }: { ctx: Context; day: string }) {
             <span className="activity-track">
               <span style={{ height: (100 * value) / peak + '%' }} />
             </span>
-            {label(date)}
+            {displayDate(date)}
           </button>
         ))}
       </div>
       <small aria-live="polite">
         {active
-          ? label(active.day) + ' · ' + active.value
+          ? displayDate(active.day) + ' · ' + active.value
           : total
             ? 'Select a day for its count.'
             : 'No activity in this period.'}
