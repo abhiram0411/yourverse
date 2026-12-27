@@ -155,8 +155,8 @@ function Guide({ start }: { start: () => void }) {
           <details>
             <summary>Can I try it without signing in?</summary>
             <p>
-              Yes. Edit the capture example on this page and explore the sample modules. Reloading the
-              page clears the example.
+              Yes. Try the sample on this page. To save your own plans without an account, choose
+              “Use this browser” on the public site. Export your entries before changing devices.
             </p>
           </details>
           <details>
@@ -170,6 +170,7 @@ function Guide({ start }: { start: () => void }) {
             <summary>Do I need every module?</summary>
             <p>
               No. Hide the optional modules you don’t use in Settings. You can bring them back later.
+              {' '}<a href="/weekly-planner">See a weekly planning example</a>.
             </p>
           </details>
           <details>
@@ -298,7 +299,7 @@ export function Landing(props: LandingProps) {
               <Orb reduced={reduced} quiet={quiet} />
               <div className="hero-copy">
                 <h2>Your day, in one place.</h2>
-                <p>Save ideas, plan your week and track daily habits.</p>
+                <p>A daily planner for tasks, calendar events and notes.</p>
                 <div className="callouts">
                   <button className="primary" onClick={() => open('signup')}>
                     Get started <ArrowRight size={18} aria-hidden="true" />

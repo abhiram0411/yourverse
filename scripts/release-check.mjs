@@ -30,12 +30,17 @@ if (publicSite) {
   }
   assert.deepEqual(
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]),
-    [landing],
+    [landing, landing + 'weekly-planner'],
   )
   assert(html.includes(`property="og:url" content="${landing}"`))
   assert(html.includes(`property="og:image" content="${landing}design/share-card.jpg"`))
   const image = landing + 'design/share-card.jpg'
   assert.equal(website.image, image)
+  assert.equal(website.mainEntity['@type'], 'WebApplication')
+  assert(html.includes('href="/weekly-planner"'))
+  const guide = readFileSync('dist/weekly-planner.html', 'utf8')
+  assert.match(guide, /<h1>How to plan your week/)
+  assert(guide.includes('rel="canonical" href="https://yourverse-workspace.pages.dev/weekly-planner"'))
   assert(html.includes('name="robots" content="max-image-preview:large"'))
   assert(html.includes('name="twitter:card" content="summary_large_image"'))
   assert(html.includes('property="og:image:type" content="image/jpeg"'))

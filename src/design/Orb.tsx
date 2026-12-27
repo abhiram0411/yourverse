@@ -57,6 +57,7 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
   const releaseTimer = useRef<number | undefined>(undefined)
   const gesture = useRef<Gesture>({ x: 0, y: 0, hover: false, pulse: 0 })
   const [renderer, setRenderer] = useState<'webgl' | 'light' | 'poster'>()
+  const [compact] = useState(() => matchMedia('(max-width: 760px)').matches)
   const [active, setActive] = useState(false)
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
@@ -65,14 +66,14 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
     setRenderer((current) => (current === 'webgl' ? 'light' : 'poster'))
   }, [])
   const start = useCallback(() => {
-    setRenderer(!quiet && supportsScene() ? 'webgl' : 'light')
-  }, [quiet])
+    setRenderer(!quiet && !compact && supportsScene() ? 'webgl' : 'light')
+  }, [quiet, compact])
   useEffect(() => {
     if (!active || reduced || renderer) return
     // Paint the small poster first. A pointer can still start the scene immediately.
-    const timer = window.setTimeout(start, 250)
+    const timer = window.setTimeout(start, compact ? 900 : 250)
     return () => window.clearTimeout(timer)
-  }, [active, reduced, renderer, start])
+  }, [active, reduced, renderer, start, compact])
   useEffect(() => {
     const stage = ref.current
     return () => {
@@ -227,7 +228,11 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
             height="1100"
             fetchPriority="high"
             src="/design/living-orb.webp"
-            srcSet="/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w"
+            srcSet={
+              compact
+                ? '/design/living-orb-640.webp'
+                : '/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w'
+            }
             sizes="(max-width: 760px) min(87vw, 45svh), min(47vw, 75svh, 800px)"
             alt=""
           />

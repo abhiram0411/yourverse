@@ -71,6 +71,14 @@ if (site) {
     image: shareImage,
     inLanguage: 'en',
     description: 'A personal planner for tasks, notes, workouts, meals, outfits and spending.',
+    mainEntity: {
+      '@type': 'WebApplication',
+      name: 'YourVerse',
+      applicationCategory: 'ProductivityApplication',
+      operatingSystem: 'Web browser',
+      url: landing,
+      featureList: ['Daily planner', 'Calendar', 'Tasks', 'Notes', 'Workout tracking', 'Meal tracking'],
+    },
     publisher: {
       '@type': 'Organization',
       name: 'YourVerse',
@@ -80,6 +88,9 @@ if (site) {
   }
   const metadata = [
     `<script type="application/ld+json">${JSON.stringify(website)}</script>`,
+    ...(site === 'https://yourverse-workspace.pages.dev'
+      ? ['<meta name="msvalidate.01" content="9A3F20B6CD0D70CD34758F73FC78A5F4" />']
+      : []),
     `<link rel="canonical" href="${landing}" />`,
     `<meta property="og:url" content="${landing}" />`,
     `<meta property="og:image" content="${shareImage}" />`,
@@ -98,7 +109,7 @@ if (site) {
     'dist/sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
       landing +
-      '</loc></url></urlset>',
+      '</loc></url><url><loc>' + landing + 'weekly-planner</loc></url></urlset>',
   )
   writeFileSync('dist/robots.txt', read('/robots.txt') + 'Sitemap: ' + site + '/sitemap.xml\n')
 } else headers.push('/*', '  X-Robots-Tag: noindex')
