@@ -34,7 +34,21 @@ if (publicSite) {
   )
   assert(html.includes(`property="og:url" content="${landing}"`))
   assert(html.includes(`property="og:image" content="${landing}design/share-card.jpg"`))
-  assert(existsSync('dist/design/share-card.jpg'))
+  const image = landing + 'design/share-card.jpg'
+  assert.equal(website.image, image)
+  assert(html.includes('name="robots" content="max-image-preview:large"'))
+  assert(html.includes('name="twitter:card" content="summary_large_image"'))
+  assert(html.includes('property="og:image:type" content="image/jpeg"'))
+  assert(html.includes('property="og:image:width" content="1200"'))
+  assert(html.includes('property="og:image:height" content="630"'))
+  assert(html.includes(`property="og:image:secure_url" content="${image}"`))
+  for (const field of ['title', 'description', 'image', 'image:alt']) {
+    const values = (key) =>
+      [...html.matchAll(new RegExp(`${key}${field}"\\s+content="([^"]+)"`, 'g'))].map((m) => m[1])
+    const og = values('property="og:')
+    assert.equal(og.length, 1, field)
+    assert.deepEqual(values('name="twitter:'), og)
+  }
   assert(readFileSync('dist/robots.txt', 'utf8').includes(`Sitemap: ${landing}sitemap.xml`))
 }
 const server = await preview({
@@ -77,6 +91,16 @@ try {
     await page.goto(origin, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Get started' }).first().waitFor()
     if (publicSite) {
+      const card = await context.request.get(origin + '/design/share-card.jpg')
+      assert.equal(card.status(), 200)
+      assert.match(card.headers()['content-type'], /^image\/jpeg/)
+      const dimensions = await page.evaluate(async () => {
+        const img = new Image()
+        img.src = '/design/share-card.jpg'
+        await img.decode()
+        return [img.naturalWidth, img.naturalHeight]
+      })
+      assert.deepEqual(dimensions, [1200, 630])
       for (const [label, path] of [
         ['Privacy', '/privacy.html'],
         ['Terms', '/terms.html'],
