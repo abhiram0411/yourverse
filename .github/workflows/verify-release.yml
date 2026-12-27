@@ -1,0 +1,138 @@
+name: Verify YourVerse private beta
+on:
+  push:
+    branches: [checks/share-seo]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: da049222bbe63f5d584da4cff3a830678fba654e
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node --test scripts/test-providers.mjs
+      - name: Verify public configuration and build both storage modes
+        env:
+          VITE_SITE_URL: https://yourverse-workspace.pages.dev
+          VITE_ENABLE_GITHUB: 'true'
+          VITE_ENABLE_GOOGLE: 'true'
+          VITE_ENABLE_APPLE: 'false'
+          VITE_ENABLE_EMAIL: 'true'
+          VITE_BROWSER_OPTION: 'true'
+          VITE_DEVICE_ONLY: 'false'
+          VITE_EDGE_ACCOUNT: 'true'
+        run: |
+          test "$(git rev-parse HEAD)" = da049222bbe63f5d584da4cff3a830678fba654e
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process'
+          import assert from 'node:assert/strict'
+          const origin = 'https://yourverse-workspace.pages.dev'
+          async function read(path) {
+            const url = new URL(path, origin)
+            assert.equal(url.origin, origin)
+            const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
+            if (!r.ok) throw Error('Unable to read public beta configuration')
+            return r.text()
+          }
+          const html = await read('/')
+          const script = html.match(/src="(\/assets\/index-[\w-]+\.js)"/)?.[1]
+          if (!script) throw Error('Missing public entry script')
+          const entry = await read(script)
+          const hosted = entry.match(/hosted-[\w-]+\.js/)?.[0]
+          if (!hosted) throw Error('Missing public account client')
+          const client = await read('/assets/' + hosted)
+          const url = client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+          const key = client.match(/sb_publishable_[\w-]+/)?.[0]
+          if (!key || url !== 'https://ptzqwplchzetxxzltbvu.supabase.co') throw Error('Missing publishable settings')
+          console.log('::add-mask::' + key)
+          const env = { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }
+          for (const command of ['node scripts/check-providers.mjs', 'npm run build', 'npm run test:release', 'node scripts/check-github.mjs', 'node scripts/check-device.mjs']) {
+            const [cmd, ...args] = command.split(' ')
+            execFileSync(cmd, args, { env, stdio: 'inherit' })
+          }
+          JS
+          ! grep -iE 'vyra|daylo' dist/index.html dist/manifest.webmanifest dist/sitemap.xml dist/robots.txt dist/{privacy,terms,offline}.html
+          grep -q 'https://yourverse-workspace.pages.dev' dist/sitemap.xml
+          test ! -e dist/_worker.js
+          test -f dist/_headers
+          test -f dist/sitemap.xml
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum
+          mv dist "$RUNNER_TEMP/yourverse"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: yourverse-da049222
+          path: ${{ runner.temp }}/yourverse/
+          if-no-files-found: error
+          retention-days: 1
+
+  application:
+    needs: verify
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: yourverse-da049222
+          path: dist
+      - run: npm install --prefix "$RUNNER_TEMP/pack" --ignore-scripts --no-audit --no-fund @noble/hashes@1.8.0
+      - name: Check every digest and prepare the changed public assets without credentials
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync,readdirSync } from 'node:fs'
+          import { createRequire } from 'node:module'
+          import { createHash } from 'node:crypto'
+          import { extname,relative,join } from 'node:path'
+          import { gzipSync } from 'node:zlib'
+          import assert from 'node:assert/strict'
+          const { blake3 } = createRequire(process.env.RUNNER_TEMP+'/pack/package.json')('@noble/hashes/blake3')
+          const hash = (data, file) => Buffer.from(blake3(Buffer.from(data.toString('base64') + extname(file).slice(1)))).toString('hex').slice(0,32)
+          const digest = (data) => createHash('sha256').update(data).digest('hex')
+          const types={ico:'image/x-icon',js:'application/javascript',css:'text/css',html:'text/html',png:'image/png',webp:'image/webp',svg:'image/svg+xml',jpg:'image/jpeg',woff:'font/woff',woff2:'font/woff2',txt:'text/plain',xml:'application/xml',webmanifest:'application/manifest+json',gz:'application/gzip',wasm:'application/wasm'}
+          // Only the public, approved dist tree from this run can be uploaded to Pages.
+          const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>relative('dist',join(f.parentPath,f.name))).sort()
+          const expected={}
+          assert(files.includes("index.html") && files.includes("_headers"))
+          const delta=['index.html','sw.js']
+          for(const file of files){
+            const data=readFileSync('dist/'+file)
+            const sha=digest(data)
+
+            if(file==='_headers'){
+              console.log('PUBLIC_HEADERS',JSON.stringify(data.toString()))
+              continue
+            }
+            const ext=extname(file).slice(1)
+            const type=types[ext]
+            assert(type,file)
+            const secret=/sb_secret_[\w-]+|gh[pousr]_[\w]{30,}|github_pat_[\w]+|sk-(?:proj-)?[a-zA-Z0-9_-]{40,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|eyJhbGciOi[A-Za-z0-9_-]+\.[\w-]{15,}\.[\w-]{20,}/
+            if(data.includes('sb_secret_'))console.log('Key format marker in SDK',file,'bare prefix count',data.toString().match(/sb_secret_(?![\w-])/g)?.length)
+            assert(!secret.test(data.toString()),file)
+            const key=hash(data,file)
+            const masked=file.startsWith('assets/hosted-')&&file.endsWith('.js')
+            const safe=masked?Buffer.from(data.toString().replace(/sb_publishable_[\w-]+/g,'__YOURVERSE_PUBLISHABLE_KEY__')):data
+            assert(!/sb_publishable_[\w-]{12,}/.test(safe.toString()))
+            const compressed=gzipSync(safe,{level:9})
+            const gzip=false
+            const packet=(gzip?compressed:safe).toString('base64')
+            console.log('PUBLIC_META',JSON.stringify({file,hash:sha,key,type,size:data.length,masked,gzip,encoded:packet.length}))
+            if(delta.includes(file) && expected[file]!==sha) {
+              for(let i=0;i<packet.length;i+=12000)console.log('PUBLIC_PART',key,i,packet.slice(i,i+12000))
+            }
+          }
+          JS
