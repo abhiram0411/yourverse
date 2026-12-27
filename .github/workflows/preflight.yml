@@ -1,0 +1,164 @@
+name: Check YourVerse reminder isolation
+on:
+  push:
+    branches: ['checks/ui12-private-api']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d16b21ce9f272cae057be59a6a0a8bd2933effc3
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Check the disposable notification queue
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb test_phone
+          cat > "$RUNNER_TEMP/phone.sql" <<'PG'
+          -- Local disposable database only. Uses the initial schema and a mocked Supabase identity.
+          begin;
+          create role authenticated;
+          create role service_role;
+          create role anon;
+          create schema auth;
+          create table auth.users(id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$
+           select current_setting('request.jwt.claim.sub', true)::uuid
+          $$;
+          \i supabase/migrations/001_core.sql
+          \i supabase/migrations/008_phone_alerts.sql
+          create schema vault;
+          create table vault.decrypted_secrets(id uuid primary key default gen_random_uuid(), decrypted_secret text, name text);
+          create function vault.create_secret(text,text) returns uuid language sql as $$
+           insert into vault.decrypted_secrets(decrypted_secret,name) values($1,$2) returning id
+          $$;
+          \i supabase/migrations/009_phone_dispatch.sql
+          grant usage on schema vyra to authenticated;
+          \i supabase/migrations/010_private_phone_api.sql
+          do $$ begin
+            assert not exists(select 1 from pg_proc where pronamespace='public'::regnamespace and proname in ('phone_key','phone_connected','update_phone') and prosecdef);
+            assert not has_function_privilege('anon','vyra.phone_key()','execute');
+            assert not has_function_privilege('anon','vyra.phone_connected(text)','execute');
+            assert not has_function_privilege('anon','vyra.update_phone(jsonb,boolean)','execute');
+          end $$;
+          create schema extensions;
+          create extension pgcrypto with schema extensions;
+          create schema net;
+          create schema cron;
+          create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns int language sql as $$ select 1 $$;
+          create function cron.schedule(text,text,text) returns int language sql as $$ select 1 $$;
+          \i ops/enable-phone-alerts.sql
+          update vyra.phone_server set project_url='https://example.supabase.co';
+          select vyra.dispatch_pending();
+          do $$ begin assert (select count(*)=1 from vyra.dispatch_tickets); end $$;
+          delete from vyra.dispatch_tickets;
+          select vyra.dispatch_pending();
+          do $$ begin assert not exists(select from vyra.dispatch_tickets); end $$;
+          do $$
+          declare value1 text:=repeat('b',64);
+          begin
+           assert not has_function_privilege('anon','public.phone_key()','execute');
+           assert not has_function_privilege('authenticated','public.redeem_phone_dispatch(text)','execute');
+           assert not has_function_privilege('authenticated','public.bind_phone_signer(text,text)','execute');
+           assert not has_table_privilege('authenticated','vyra.dispatch_tickets','select');
+           assert public.redeem_phone_dispatch(value1) is null;
+           insert into vyra.dispatch_tickets values(value1,now()+interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1)='{}'::jsonb;
+           assert public.redeem_phone_dispatch(value1) is null;
+           perform public.bind_phone_signer(repeat('c',87),repeat('d',43));
+           assert public.phone_key()=repeat('c',87);
+           perform public.bind_phone_signer(repeat('a',87),repeat('d',43));
+           assert public.phone_key()=repeat('c',87);
+           insert into vyra.dispatch_tickets values(value1,now()+interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1)->>'privateKey'=repeat('d',43);
+           insert into vyra.dispatch_tickets values(value1,now()-interval '30 seconds');
+           assert public.redeem_phone_dispatch(value1) is null;
+          end $$;
+          set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+          insert into auth.users values(auth.uid()),('bbbbbbbb-0000-4000-8000-000000000002');
+          insert into public.profiles(id,rev,created,updated,title,currency,zone,reminders,notes)
+           values(gen_random_uuid(),1,now(),now(),'Test','INR','Asia/Kolkata',true,E'\n@vyra/preferences/1 {"Water":"09:00"}');
+          insert into public.tasks(id,rev,created,updated,title,day,clock,done)
+           values(gen_random_uuid(),1,now(),now(),'Scheduled',current_date+3,'12:00',false);
+          insert into public.notes(id,rev,created,updated,title,tags)
+           values(gen_random_uuid(),1,now(),now(),'Memo','@vyra:remindAt='||floor(extract(epoch from now()+interval '1 hour')*1000)::bigint);
+          do $$
+          declare device jsonb:=jsonb_build_object('endpoint','https://fcm.googleapis.com/fcm/send/example', 'keys',jsonb_build_object('auth',repeat('a',22),'p256dh',repeat('b',87)));
+           item record;
+          begin
+           assert not has_function_privilege('anon','public.update_phone(jsonb,boolean)','execute');
+           assert not has_function_privilege('authenticated','public.claim_phone()','execute');
+           assert not has_table_privilege('authenticated','vyra.phone','select');
+           assert not exists(select from vyra.phone_queue);
+           perform public.update_phone(device,false);
+           assert public.phone_connected(device->>'endpoint');
+           assert (select count(*)=3 from vyra.phone_queue),'expected daily water, task and note';
+           update public.tasks set done=true;
+           assert (select count(*)=2 from vyra.phone_queue);
+           insert into public.workouts(id,rev,created,updated,title,sets,status,tags)
+             values(gen_random_uuid(),1,now(),now(),'Session','[]','Active','@vyra:restUntil='||floor(extract(epoch from now()+interval '2 minutes')*1000)::bigint);
+           assert exists(select from vyra.phone_queue where kind='rest');
+           update vyra.phone_queue set retry_at=now(),due_at=now() where kind='rest';
+           select * into strict item from public.claim_phone();
+           assert item.signal='rest';
+           assert not exists(select from public.claim_phone());
+           perform public.finish_phone(item.job,false);
+           update public.workouts set tags=null;
+          update public.notes set dismissed=true;
+           assert (select count(*)=1 from vyra.phone_queue);
+           perform set_config('request.jwt.claim.sub','bbbbbbbb-0000-4000-8000-000000000002',true);
+           assert not public.phone_connected(device->>'endpoint');
+           perform public.update_phone(device,true);
+           assert exists(select from vyra.phone);
+           perform set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000001',true);
+           update public.profiles set reminders=false;
+           assert not exists(select from vyra.phone_queue);
+           update public.profiles set reminders=true;
+           assert exists(select from vyra.phone_queue);
+           perform public.update_phone(device,true);
+           assert not exists(select from vyra.phone_queue);
+           assert not exists(select from vyra.phone);
+          end $$;
+          set local role authenticated;
+          do $$
+          declare d jsonb:=jsonb_build_object('endpoint','https://fcm.googleapis.com/fcm/send/test_member','keys',jsonb_build_object('auth',repeat('a',22),'p256dh',repeat('b',87)));
+          begin
+            assert public.phone_key()=repeat('c',87);
+            perform public.update_phone(d,false);
+            assert public.phone_connected(d->>'endpoint');
+            perform set_config('request.jwt.claim.sub','bbbbbbbb-0000-4000-8000-000000000002',true);
+            assert not public.phone_connected(d->>'endpoint');
+            perform public.update_phone(d,true);
+            perform set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000001',true);
+            assert public.phone_connected(d->>'endpoint');
+            perform public.update_phone(d,true);
+            assert not public.phone_connected(d->>'endpoint');
+          end $$;
+          reset role;
+          create table cron.job(jobid int, jobname text);
+          create table cron.job_run_details(jobid int, end_time timestamptz);
+          insert into cron.job values(1,'yourverse-phone-alerts'),(2,'other_job');
+          insert into cron.job_run_details values (1,now()),(1,now()-interval '8 days'),(2,now()-interval '8 days'),(1,null);
+          delete from cron.job_run_details
+            where jobid in (
+              select jobid from cron.job where jobname in ('yourverse-phone-alerts','yourverse-phone-history')
+            ) and end_time < now() - interval '7 days';
+          do $$ begin assert (select count(*)=3 from cron.job_run_details); assert (select count(*)=1 from cron.job_run_details where jobid=2); end $$;
+          rollback;
+          PG
+          sed '/^create extension/d' ops/enable-phone-alerts.sql > "$RUNNER_TEMP/enable.sql"
+          sed -e "/enable-phone-alerts.sql/r $RUNNER_TEMP/enable.sql" -e '/010_private_phone_api.sql/r supabase/migrations/010_private_phone_api.sql' -e '/009_phone_dispatch.sql/r supabase/migrations/009_phone_dispatch.sql' -e '/001_core.sql/r supabase/migrations/001_core.sql' -e '/008_phone_alerts.sql/r supabase/migrations/008_phone_alerts.sql' -e '/^\\i /d' "$RUNNER_TEMP/phone.sql" | sudo -u postgres psql -v ON_ERROR_STOP=1 -d test_phone
+      - name: Check background dispatcher
+        if: always()
+        run: |
+          npx --yes deno@2 check --no-lock --node-modules-dir=none supabase/functions/yourverse-push/index.ts
+          npx --yes deno@2 eval --no-lock --node-modules-dir=none 'import webpush from "npm:web-push@3.6.7";let keys=webpush.generateVAPIDKeys(); if(keys.publicKey.length!==87||keys.privateKey.length!==43)throw Error("unexpected key format"); console.log("signer format OK")'
+      - run: npm run typecheck && npm run lint && npm test
+        if: always()
