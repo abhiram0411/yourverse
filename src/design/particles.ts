@@ -1,6 +1,26 @@
+import type { Gesture } from './OrbScene'
 import { coastlines } from './land'
 
 export const radius = 0.916
+const radians = Math.PI / 180
+export const initialLongitude = -49 * radians
+export const tilt = 16 * radians
+export const roll = -12 * radians
+const speed = (2 * Math.PI) / 90
+
+export function advance(input: Gesture, delta: number) {
+  const dt = Math.min(delta, 0.25)
+  input.pulse = Math.max(0, input.pulse - dt)
+  const angle = input.longitude ?? initialLongitude
+  input.longitude = input.zooming || input.held ? angle : angle - speed * dt
+  return input.longitude
+}
+
+// Keep a visible gap between points at phone and desktop sizes.
+export function latitudeBands(width: number) {
+  return Math.max(96, Math.round(Math.sqrt(width) / 2) * 16)
+}
+
 export function particles(bands: number) {
   const xyz: number[] = []
   const land: number[] = []
@@ -22,7 +42,37 @@ export function particles(bands: number) {
       xyz.push(ring * Math.sin(angle), y, ring * Math.cos(angle))
     }
   }
-  return { xyz, land, pitch }
+
+  // Use the WebGL sphere's ZXY orientation for both the lightweight view and scroll targeting.
+  function project(angle: number, visit: (x: number, y: number, z: number, dry: number) => void) {
+    const sin = Math.sin(angle)
+    const cos = Math.cos(angle)
+    for (let i = 0; i < xyz.length; i += 3) {
+      const depth = xyz[i + 2] * cos - xyz[i] * sin
+      const z = depth * Math.cos(tilt) + xyz[i + 1] * Math.sin(tilt)
+      if (z <= 0) continue
+      const east = xyz[i] * cos + xyz[i + 2] * sin
+      const north = xyz[i + 1] * Math.cos(tilt) - depth * Math.sin(tilt)
+      const x = east * Math.cos(roll) - north * Math.sin(roll)
+      const y = east * Math.sin(roll) + north * Math.cos(roll)
+      visit(x, y, z, land[i / 3])
+    }
+  }
+
+  function pick(angle: number, x: number, y: number) {
+    let best = Infinity
+    let target = { x, y }
+    project(angle, (px, py, _, dry) => {
+      if (!dry) return
+      const distance = (px - x) ** 2 + (py - y) ** 2
+      if (distance < best) {
+        best = distance
+        target = { x: px, y: py }
+      }
+    })
+    return target
+  }
+  return { xyz, land, pitch, project, pick }
 }
 
 export const vertexShader = `
@@ -40,8 +90,8 @@ export const vertexShader = `
     }
     vec3 n = normalize(p.xyz);
     float light = max(0., dot(n, vec3(-.57, .56, .60)));
-    vec3 sea = mix(vec3(.12,.31,.57), vec3(.39,.66,.91), light);
-    vec3 coast = mix(vec3(.32,.73,1.), vec3(.96,1.,1.), light);
+    vec3 sea = mix(vec3(.20,.40,.64), vec3(.48,.72,.95), light);
+    vec3 coast = mix(vec3(.42,.78,1.), vec3(.96,1.,1.), light);
     tint = mix(sea, coast, land);
 
     vec2 delta = p.xy - pointer;
@@ -54,7 +104,7 @@ export const vertexShader = `
     tint = mix(tint, vec3(.85, .98, 1.), force * .48);
     gl_Position = projectionMatrix * viewMatrix * p;
     // Taper individual dots where the globe curves away instead of merging into a lit rim.
-    diameter = pitch * mix(.245, .555, land) * sqrt(n.z) * (1. + force * .4);
+    diameter = pitch * mix(.20, .435, land) * sqrt(n.z) * (1. + force * .28);
     gl_PointSize = diameter + 1.;
   }
 `

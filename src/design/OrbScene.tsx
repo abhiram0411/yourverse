@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Vector2, Vector3, Points, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
-import { particles, vertexShader, fragmentShader } from './particles'
+import { Vector2, Points, ShaderMaterial, BufferGeometry, Float32BufferAttribute } from 'three'
+import {
+  particles,
+  latitudeBands,
+  initialLongitude,
+  tilt,
+  roll,
+  advance,
+  vertexShader,
+  fragmentShader,
+} from './particles'
 
 export type Gesture = {
   x: number
   y: number
   hover: boolean
+  held?: boolean
   pulse: number
   redraw?: () => void
   pick?: (x: number, y: number) => { x: number; y: number }
@@ -14,25 +24,22 @@ export type Gesture = {
   zooming?: boolean
   longitude?: number
 }
-type Props = {
+export type Props = {
   gesture: RefObject<Gesture>
   onReady: () => void
   onLost: () => void
 }
 
-const radians = Math.PI / 180
-const speed = (2 * Math.PI) / 120
-
 function Globe({ gesture, onReady, onLost }: Props) {
   const globe = useRef<Points>(null)
   const { gl, camera, size, invalidate } = useThree()
-  const bands = size.width < 436 ? 96 : 144
-  const { geometry, pitch } = useMemo(() => {
-    const { xyz, land, pitch } = particles(bands)
+  const bands = latitudeBands(size.width)
+  const { geometry, pitch, pick } = useMemo(() => {
+    const { xyz, land, pitch, pick } = particles(bands)
     const geometry = new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(xyz, 3))
       .setAttribute('land', new Float32BufferAttribute(land, 1))
-    return { geometry, pitch }
+    return { geometry, pitch, pick }
   }, [bands])
   const [material] = useState(
     () =>
@@ -54,26 +61,8 @@ function Globe({ gesture, onReady, onLost }: Props) {
   useEffect(() => {
     const el = gl.domElement
     const input = gesture.current
-    const mesh = globe.current!
-    mesh.rotation.set(16 * radians, input.longitude ?? -49 * radians, -12 * radians, 'ZXY')
-    // Pick once at the start of the zoom, using the same rotation as the visible hemisphere.
-    input.pick = (x, y) => {
-      const { position, land } = geometry.attributes
-      const point = new Vector3()
-      let target = { x, y }
-      let best = Infinity
-      for (let i = 0; i < position.count; i++) {
-        if (!land.getX(i)) continue
-        point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)
-        if (point.z <= 0) continue
-        const distance = (point.x - x) ** 2 + (point.y - y) ** 2
-        if (distance < best) {
-          best = distance
-          target = { x: point.x, y: point.y }
-        }
-      }
-      return target
-    }
+    globe.current!.rotation.set(tilt, input.longitude ?? initialLongitude, roll, 'ZXY')
+    input.pick = (x, y) => pick(input.longitude ?? initialLongitude, x, y)
     input.redraw = invalidate
     el.addEventListener('webglcontextlost', onLost)
     return () => {
@@ -82,7 +71,7 @@ function Globe({ gesture, onReady, onLost }: Props) {
       el.removeEventListener('webglcontextlost', onLost)
       geometry.dispose()
     }
-  }, [gl, gesture, invalidate, geometry, onLost])
+  }, [gl, gesture, invalidate, geometry, pick, onLost])
   useEffect(() => {
     camera.zoom = size.width / 2
     camera.updateProjectionMatrix()
@@ -97,12 +86,7 @@ function Globe({ gesture, onReady, onLost }: Props) {
     }
     const input = gesture.current
     const dt = Math.min(delta, 0.1)
-    // Hold the map briefly while pointing, then keep turning under a resting cursor.
-    if (!input.zooming && !(input.hover && input.pulse > 0)) {
-      globe.current!.rotation.y -= speed * dt
-      input.longitude = globe.current!.rotation.y
-    }
-    input.pulse = Math.max(0, input.pulse - dt)
+    globe.current!.rotation.y = advance(input, delta)
     const active = input.hover || input.pulse > 0.48
     uniforms.pointer.value.set(input.x, input.y)
     uniforms.time.value += dt

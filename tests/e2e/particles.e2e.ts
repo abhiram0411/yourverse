@@ -64,16 +64,22 @@ test('scroll zooms the globe until reduced motion takes over', async ({ page }) 
   await expect(art.locator('canvas')).toHaveCount(0)
 })
 
-test('the static globe and keyboard path to capture work in data saver mode', async ({ page }) => {
+test('data saver rotates the map without loading WebGL and keeps the capture shortcut', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
   })
   await page.goto('/')
   const art = page.locator('.orb-art')
-  await art.tap()
-  await expect(art.locator('img')).toBeVisible()
-  await expect(art.locator('canvas')).toHaveCount(0)
+  await page.addStyleTag({ content: '.orb-float { animation:none!important }' })
+  const canvas = art.locator('canvas')
+  await expect(canvas).toBeVisible()
+  await expect(art.locator('img')).toHaveCSS('opacity', '0')
+  expect(await canvas.evaluate((c: HTMLCanvasElement) => !!c.getContext('2d'))).toBe(true)
+  const first = await canvas.screenshot()
+  await expect.poll(async () => first.equals(await canvas.screenshot())).toBe(false)
   await page.getByRole('link', { name: 'Try a capture' }).press('Enter')
   await expect(page).toHaveURL('/#connections')
   await expect(page.getByLabel('Example capture')).toBeInViewport()
@@ -203,6 +209,23 @@ test.describe('desktop globe', () => {
     const clip = (await canvas.boundingBox())!
     const first = await page.screenshot({ clip })
     await expect.poll(async () => first.equals(await page.screenshot({ clip }))).toBe(false)
+    // A tiny restored scroll offset and moving the cursor must not lock the map.
+    await page.evaluate(() => scrollTo(0, 4))
+    await page.mouse.move(clip.x + clip.width * 0.75, clip.y + clip.height * 0.5)
+    const sample = {
+      x: clip.x + clip.width * 0.28,
+      y: clip.y + clip.height * 0.34,
+      width: 70,
+      height: 65,
+    }
+    const before = await page.screenshot({ clip: sample })
+    await expect
+      .poll(async () => {
+        await page.mouse.move(clip.x + clip.width * 0.76, clip.y + clip.height * 0.5)
+        return before.equals(await page.screenshot({ clip: sample }))
+      })
+      .toBe(false)
+    await page.evaluate(() => scrollTo(0, 0))
     const letters = page.locator('.orb-stage h1 g')
     await expect(letters).toHaveCount(9)
     for (const i of [1, 6]) {
@@ -257,9 +280,10 @@ test.describe('desktop globe', () => {
     await expect(art.locator('img')).toHaveCSS('opacity', '0')
     const clip = (await canvas.boundingBox())!
     const frame = () => page.screenshot({ clip }).then((png) => png.toString('base64'))
+    // Hold the map to compare just the two ripples, without the underlying rotation.
+    await page.mouse.down()
     const before = await frame()
     const title = await heading.boundingBox()
-    // Move inside the globe so rotation stays paused while comparing the two ripples.
     await page.mouse.move(clip.x + clip.width * 0.525, clip.y + clip.height * 0.5)
     const changedRadius = async () =>
       page.evaluate(
@@ -289,6 +313,7 @@ test.describe('desktop globe', () => {
       )
     await expect.poll(changedRadius).toBeGreaterThan(0.04)
     expect(await changedRadius()).toBeLessThan(0.16)
+    await page.mouse.up()
     expect(await heading.boundingBox()).toEqual(title)
     await expect(button(page, 'Get started')).toBeInViewport({ ratio: 1 })
   })

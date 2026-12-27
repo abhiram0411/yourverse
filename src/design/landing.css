@@ -125,7 +125,11 @@
 .orb-float::after {
   content: '';
   position: absolute;
-  inset: 4%;
+  inset: 4.2%;
+  background:
+    radial-gradient(ellipse 75% 55% at 27% 8%, #b3ddff30, transparent 75%),
+    radial-gradient(circle, transparent 58%, #78bcf610 82%, #bce5ff3d 100%);
+  box-shadow: inset 0 0 calc(var(--globe) * 0.065) #9bd7ff5c;
   border-radius: 50%;
   pointer-events: auto;
 }
@@ -143,12 +147,13 @@
   content: '';
   position: absolute;
   inset: 4.2%;
-  background: radial-gradient(88% 88% at 27% 16%, #143a6c, #0d2850 35%, #071936 68%, #041029);
+  background:
+    radial-gradient(ellipse 72% 54% at 98% 76%, #28559870, transparent),
+    radial-gradient(88% 88% at 27% 16%, #27588d, #163b68 35%, #0b2143 68%, #05122d);
   border-radius: 50%;
   box-shadow:
-    inset 0 0 10px 1px #77d5ff42,
     0 30px 80px -28px #224e9952,
-    0 0 80px 12px #8ecfff47;
+    0 0 calc(var(--globe) * 0.13) calc(var(--globe) * 0.025) #8ecfff60;
 }
 .orb-art[data-ready='true'] {
   cursor: crosshair;

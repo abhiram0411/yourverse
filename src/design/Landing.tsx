@@ -295,7 +295,7 @@ export function Landing(props: LandingProps) {
         <main id="intro">
           <div className="journey">
             <div className="hero">
-              <Orb reduced={quiet} />
+              <Orb reduced={reduced} quiet={quiet} />
               <div className="hero-copy">
                 <h2>Your day, in one place.</h2>
                 <p>Save ideas, plan your week and track daily habits.</p>

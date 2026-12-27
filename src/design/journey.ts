@@ -60,13 +60,16 @@ export function useCamera(
       const p = remaining <= 1 ? 1 : Math.min(1, Math.max(0, scrollY / Math.max(1, remaining + scrollY)))
       if (p === 1 && done) return
       done = p === 1
-      if (p === 0) aim = undefined
+      // A few pixels of scroll restoration or trackpad drift should not freeze the map.
+      const zooming = p > 0.06
+      if (!zooming) aim = undefined
       else if (!aim) aim = destination(gesture.current)
       const focus = aim ?? { x: 0, y: 0 }
       const input = gesture.current
       if (p > 0 && stage.style.getPropertyValue('--follow-y')) resetFollow(stage)
-      if (input.zooming !== (p > 0)) {
-        input.zooming = p > 0
+      if (input.zooming !== zooming) {
+        input.zooming = zooming
+        input.held = false
         input.hover = false
         input.pulse = 0
         input.redraw?.()

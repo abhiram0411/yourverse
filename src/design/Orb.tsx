@@ -14,6 +14,7 @@ import { resetFollow, useCamera } from './journey'
 import type { Gesture } from './OrbScene'
 
 const OrbScene = lazy(() => import('./OrbScene'))
+const LightGlobe = lazy(() => import('./LightGlobe'))
 
 class SafeCanvas extends Component<{ children: ReactNode; lost: () => void }> {
   static getDerivedStateFromError() {
@@ -32,7 +33,7 @@ function supportsScene() {
   const device = navigator as Navigator & {
     connection?: { saveData?: boolean }
   }
-  if (device.connection?.saveData || !('IntersectionObserver' in window)) return false
+  if (device.connection?.saveData) return false
   try {
     const context = document
       .createElement('canvas')
@@ -50,27 +51,28 @@ const words = [
   { word: 'Verse', edges: [0, 85, 158, 223, 288, 360] },
 ]
 
-export function Orb({ reduced }: { reduced: boolean }) {
+export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const globe = useRef<HTMLDivElement>(null)
   const releaseTimer = useRef<number | undefined>(undefined)
   const gesture = useRef<Gesture>({ x: 0, y: 0, hover: false, pulse: 0 })
-  const [lost, setLost] = useState(false)
-  const [requested, requestScene] = useState(false)
+  const [renderer, setRenderer] = useState<'webgl' | 'light' | 'poster'>()
   const [active, setActive] = useState(false)
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
-  const onLost = useCallback(() => setLost(true), [])
-  const start = useCallback(() => {
-    if (supportsScene()) requestScene(true)
-    else setLost(true)
+  const onLost = useCallback(() => {
+    setReady(false)
+    setRenderer((current) => (current === 'webgl' ? 'light' : 'poster'))
   }, [])
+  const start = useCallback(() => {
+    setRenderer(!quiet && supportsScene() ? 'webgl' : 'light')
+  }, [quiet])
   useEffect(() => {
-    if (!active || reduced || requested || lost) return
+    if (!active || reduced || renderer) return
     // Paint the small poster first. A pointer can still start the scene immediately.
-    const timer = window.setTimeout(start, 700)
+    const timer = window.setTimeout(start, 250)
     return () => window.clearTimeout(timer)
-  }, [active, reduced, requested, lost, start])
+  }, [active, reduced, renderer, start])
   useEffect(() => {
     const stage = ref.current
     return () => {
@@ -80,34 +82,40 @@ export function Orb({ reduced }: { reduced: boolean }) {
   }, [reduced])
   useEffect(() => {
     const stage = ref.current
-    if (reduced || !stage || !('IntersectionObserver' in window)) return
+    if (reduced || !stage) return
     let visible = true
     const check = () => {
       const show = visible && !document.hidden
       setActive(show)
       if (!show) {
         gesture.current.hover = false
+        gesture.current.held = false
         gesture.current.pulse = 0
         setReady(false)
       }
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      check()
-    })
-    observer.observe(stage)
+    const observer =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting
+            check()
+          })
+        : null
+    observer?.observe(stage)
+    check()
     document.addEventListener('visibilitychange', check)
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       document.removeEventListener('visibilitychange', check)
     }
   }, [reduced])
-  useCamera(ref, gesture, reduced)
+  useCamera(ref, gesture, quiet)
 
-  const enabled = active && requested && !reduced && !lost
+  const Scene =
+    active && !reduced && (renderer === 'webgl' ? OrbScene : renderer === 'light' ? LightGlobe : null)
   const settle = () => resetFollow(ref.current)
   function follow(e: PointerEvent<HTMLDivElement>) {
-    if (reduced || !e.isPrimary || window.scrollY > 12) return
+    if (quiet || !e.isPrimary || window.scrollY > 12) return
     const stage = e.currentTarget
     const rect = stage.getBoundingClientRect()
     const x = (e.clientX - rect.left) / rect.width - 0.5
@@ -119,25 +127,27 @@ export function Orb({ reduced }: { reduced: boolean }) {
     if (e.pointerType !== 'mouse') releaseTimer.current = window.setTimeout(settle, 520)
   }
   function point(e: PointerEvent<HTMLDivElement>) {
-    if (reduced || lost || !globe.current || !e.isPrimary || window.scrollY > 12) return
-    if (!requested) start()
+    if (quiet || !globe.current || !e.isPrimary || window.scrollY > 12) return
+    if (!renderer) start()
     const rect = globe.current.getBoundingClientRect()
     const g = gesture.current
     g.aimed = true
     g.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
     g.y = 1 - ((e.clientY - rect.top) / rect.height) * 2
     g.hover = e.pointerType === 'mouse'
-    g.pulse = g.hover ? 2.5 : 0.85
+    g.held = g.hover && e.buttons === 1
+    g.pulse = g.hover ? 0 : 0.85
     g.redraw?.()
   }
   function release() {
     if (!gesture.current.hover && !gesture.current.pulse) return
     gesture.current.hover = false
+    gesture.current.held = false
     gesture.current.pulse = 0
     gesture.current.redraw?.()
   }
   function jump(e: PointerEvent<SVGGElement>) {
-    if (reduced || !e.isPrimary || window.scrollY > 12) return
+    if (quiet || !e.isPrimary || window.scrollY > 12) return
     const letter = e.currentTarget.querySelector('text')
     if (!letter || letter.getAnimations().length) return
     letter.animate(
@@ -191,9 +201,12 @@ export function Orb({ reduced }: { reduced: boolean }) {
       <div
         className="orb-art"
         aria-hidden="true"
-        data-ready={enabled && ready}
+        data-ready={!!Scene && ready}
         onPointerMove={point}
         onPointerDown={point}
+        onPointerUp={() => {
+          gesture.current.held = false
+        }}
         onPointerCancel={release}
         onPointerLeave={(e) => {
           if (e.pointerType === 'mouse') release()
@@ -209,10 +222,10 @@ export function Orb({ reduced }: { reduced: boolean }) {
             sizes="(max-width: 760px) min(87vw, 45svh), min(47vw, 75svh, 800px)"
             alt=""
           />
-          {enabled && (
-            <SafeCanvas lost={onLost}>
+          {Scene && (
+            <SafeCanvas key={renderer} lost={onLost}>
               <Suspense fallback={null}>
-                <OrbScene gesture={gesture} onReady={onReady} onLost={onLost} />
+                <Scene gesture={gesture} onReady={onReady} onLost={onLost} />
               </Suspense>
             </SafeCanvas>
           )}
