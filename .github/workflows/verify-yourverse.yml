@@ -1,0 +1,29 @@
+name: Check deployed YourVerse routes
+on:
+  push:
+    branches: [checks/retired-cached]
+    paths: ['.github/workflows/verify-yourverse.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository_owner == 'abhiram0411'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the deployed files, private routes and provider settings
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto'
+          const retired = 'https://vyra-workspace.pages.dev'
+          for (const path of ['/', '/app', '/app/calendar', '/app/notes', '/privacy', '/terms','/manifest.webmanifest','/assets/index-DcpzRZ8Q.js','/sitemap.xml','/no-such-path']) {
+            const r = await fetch(retired + path,{redirect:'manual',signal:AbortSignal.timeout(20000)})
+            const data = await r.text()
+            console.log('Retired route',path,r.status,r.headers.get('x-robots-tag'))
+            console.log('Status',path,r.headers.get('cf-cache-status'),r.headers.get('age'),data.length,data.match(/<title>(.*?)<\/title>/i)?.[1]?.slice(0,100),Array.from(data.matchAll(/<script[^>]*>/gi),m=>m[0].match(/src="([^"?]+)/)?.[1]?.slice(0,110)||'inline').slice(0,5))
+          }
+          JS
