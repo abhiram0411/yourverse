@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build && node scripts/finish.mjs && node scripts/notices.mjs",
+    "build": "npm run typecheck && vite build && node scripts/finish.mjs && node scripts/notices.mjs && node scripts/check-secrets.mjs --dist",
     "test": "vitest run --maxWorkers=1 --exclude \".agents/skills/**\"",
     "e2e": "playwright test",
     "lint": "eslint src server functions tests vite.config.ts playwright.config.ts",

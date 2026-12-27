@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { localServer } from './server/local'
+import { checkPublicEnv } from './scripts/public-env'
 export default defineConfig(({ command }) => ({
   resolve: {
     alias:
@@ -15,6 +16,12 @@ export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwind(),
+    {
+      name: 'check-public-env',
+      configResolved(config) {
+        checkPublicEnv(config.env)
+      },
+    },
     {
       name: 'private-development',
       configureServer(server) {
