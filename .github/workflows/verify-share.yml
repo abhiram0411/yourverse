@@ -1,0 +1,28 @@
+name: Verify the YourVerse release on Node 24
+on:
+  push:
+    branches: [checks/mono-seo]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 79ff517b6a354d5f056551c4b2f44ff6ce15fb5c
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install chromium
+      - run: node --test scripts/test-providers.mjs
+      - run: npm run check
+        env:
+          VYRA_DB: memory://
+
