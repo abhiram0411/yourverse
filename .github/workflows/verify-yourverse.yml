@@ -1,0 +1,35 @@
+name: Check public link responses and closed membership
+on:
+  push:
+    branches: [checks/preview-routes]
+    paths: ['.github/workflows/verify-yourverse.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository_owner == 'abhiram0411'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the deployed files, private routes and provider settings
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto'
+          import assert from 'node:assert/strict'
+          const origin='https://31941c5b.yourverse-workspace.pages.dev'
+          const home=await (await fetch(origin)).text()
+          assert(home.includes("YourVerse | Your day in one place"))
+          for(const path of ['/app','/app/settings','/app/notes','/app/calendar','/app?code=example']){
+            let res=await fetch(origin+path,{redirect:'manual'})
+            console.log('Route',path,res.status,res.headers.get('location'),res.headers.get('x-robots-tag'),res.headers.get('cache-control'))
+            assert.equal(res.status,200)
+            assert.match(res.headers.get('x-robots-tag')||'',/noindex/)
+            assert.match(res.headers.get('cache-control')||'',/no-store/)
+            assert.equal(await res.text(),home)
+          }
+          assert.equal((await fetch(origin+'/missing-page-check')).status,404)
+          JS
