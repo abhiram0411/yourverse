@@ -40,7 +40,7 @@ if (publicSite) {
   assert(html.includes(`property="og:image:secure_url" content="${image}"`))
   for (const field of ['title', 'description', 'image', 'image:alt']) {
     const values = (key) =>
-      [...html.matchAll(new RegExp(`${key}="${field}"\\s+content="([^"]+)"`, 'g'))].map((m) => m[1])
+      [...html.matchAll(new RegExp(`${key}${field}"\\s+content="([^"]+)"`, 'g'))].map((m) => m[1])
     const og = values('property="og:')
     assert.equal(og.length, 1, field)
     assert.deepEqual(values('name="twitter:'), og)
