@@ -27,6 +27,7 @@ export const palettes = {
   plum: 'Plum & Lilac',
   espresso: 'Espresso & Honey',
   teal: 'Teal & Pearl',
+  monochrome: 'Monochrome',
 }
 export type Palette = keyof typeof palettes
 export interface Appearance {

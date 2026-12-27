@@ -24,6 +24,17 @@
   --pale: #e5faf6;
 }
 
+[data-palette='monochrome'] {
+  --deep: #272727;
+  --pale: #ededed;
+}
+:root[data-palette='monochrome'][data-theme='dark']:not([data-palette='blue']) {
+  --surface: #1d1d1d;
+}
+:root[data-palette='monochrome'] .orb-art {
+  filter: grayscale(1);
+}
+
 :root[data-palette]:not([data-palette='blue']) {
   --ink: color-mix(in srgb, var(--deep) 43%, black);
   --bg: color-mix(in srgb, var(--pale) 70%, white);
