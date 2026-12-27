@@ -31,8 +31,9 @@ jobs:
           const key=client.match(/sb_publishable_[\w-]+/)?.[0]
           assert(url&&key)
           const settings=await (await fetch(url+'/auth/v1/settings',{headers:{apikey:key},redirect:'error'})).json()
-          console.log('Registration disabled:',settings.disable_signup)
-          assert.equal(settings.disable_signup,true)
+          console.log('Global Auth switch (invitation gate is in the database):',settings.disable_signup)
+          // The independent database check verifies vyra.registration and its active admission triggers.
+          assert.deepEqual(Object.keys(settings.external).filter(k=>settings.external[k]).sort(),['email','github','google'])
           for(const path of ['/','/design/share-card.jpg','/sitemap.xml','/robots.txt']){
             const res=await fetch(origin+path,{redirect:'manual'})
             console.log('Public asset',path,res.status,res.headers.get('content-type'))
