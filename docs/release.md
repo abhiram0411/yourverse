@@ -2,6 +2,12 @@
 
 ## Current deployment · YourVerse
 
+The active [YourVerse homepage](https://yourverse-workspace.pages.dev/) serves [eb9d85dd](https://github.com/abhiram0411/yourverse/commit/eb9d85ddbbb96ee57926cb7d7d57611f8194352c) from feature/share-seo, Pages deployment 8e5bf067-2d87-473a-b0cb-15c20699b054. The production branch label is main. This release builds on the Cloudflare-confirmed globe and palette version 48c887f6. The last known working deployment before this work was ed8aac10-8286-4f80-80bd-ee957ab192e6. Avoid f1ed19d5-a764-4566-a15f-4b47bc809fe9 because its index.html rewrite redirected workspace URLs to the root.
+
+[Final production checks](https://github.com/abhiram0411/yourverse/actions/runs/52132255010) passed for all 65 file digests and 13 workspace routes, the 404, private headers, social tags and saved Monochrome on 390 px dark and 1366 px light. Lighthouse scored 100 for SEO, accessibility and best practices on both profiles. Lab performance was 70 on mobile and 98 on desktop. These scores do not measure real user traffic. See [verification notes](agent-progress.md) for details.
+
+## Earlier release history
+
 **[YourVerse](https://yourverse-workspace.pages.dev/) · 27 December 2026.** Cloudflare Pages project `yourverse-workspace` serves [application commit `104e7f71`](https://github.com/abhiram0411/yourverse/commit/104e7f71811c4052aa62cdaf5fc3b892051b85a7) from `feature/globe-mist` in deployment `d027c8ef-49c8-47b8-bd1d-0c7a4aee0d11`. Its production branch label is `main`. The local release suite and [live checks](https://github.com/abhiram0411/yourverse/actions/runs/52048884570) passed. [Server commit `d16b21ce`](https://github.com/abhiram0411/yourverse/commit/d16b21ce9f272cae057be59a6a0a8bd2933effc3) moves privileged phone functions into the private schema and limits scheduler history. Public registration is closed. GitHub, Google and email are enabled. Apple remains disabled. The sign-in callback is `https://yourverse-workspace.pages.dev/app`.
 
 The previous deployment on this site was `eff1a2b3-4ef3-4b37-a064-1651a0b10490`. Keep the retired site at HTTP 404. Its retirement files in `ops/retired-origin/` belong only on the retired project. Browser-only records stay with their browser and origin. The active site continues to use the existing Supabase database and private storage.
