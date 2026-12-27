@@ -23,3 +23,12 @@ begin
 end $$;
 revoke all on function vyra.dispatch_pending() from public, anon, authenticated;
 select cron.schedule('yourverse-phone-alerts','10 seconds','select vyra.dispatch_pending()');
+
+-- The ten-second schedule produces 8,640 run summaries each day.
+-- Retain a week of scheduler diagnostics for these two jobs only.
+select cron.schedule('yourverse-phone-history','17 3 * * *',$history$
+  delete from cron.job_run_details
+  where jobid in (
+    select jobid from cron.job where jobname in ('yourverse-phone-alerts','yourverse-phone-history')
+  ) and end_time < now() - interval '7 days'
+$history$);
