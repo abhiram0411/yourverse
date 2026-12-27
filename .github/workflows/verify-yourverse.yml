@@ -1,0 +1,130 @@
+name: Check deployed YourVerse routes
+on:
+  push:
+    branches: [checks/search-followup]
+    paths: ['.github/workflows/verify-yourverse.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository_owner == 'abhiram0411'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the deployed files, private routes and provider settings
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto'
+          import assert from 'node:assert/strict'
+          const origin = 'https://yourverse-workspace.pages.dev'
+          const hashes = {"404.html":"54d6df946748f3879c94328720db69a4d02b5a9a31d129d2290c998a8f06612f","assets/Actions-2juyfEXK.js":"c7b88f47ac3143d3a810d4f243169341334e122bd74abef7f73ac07c8d26538c","assets/Editor-fthcjmBk.js":"b9c5e088034e2ad1f4146d43fc54a1340ad552c4915e89ee98dffe02f80e71bd","assets/GarmentView-yMRfo-7j.js":"53111ac75c2c784c52adabc2152b5a02cdf3b7b5c01d85c6785181f8d5cf0408","assets/LightGlobe-CRU1XWiT.js":"7e716f1784dbef6bbef4483eac42d9772c6f1905774d2d63bc40c1e28f992676","assets/Module-DiLnVofb.css":"da29bf5df8eab150fe8020e16f279faae22c9f3c1bcd68f2b3e2374d092b34b8","assets/Module-G0-ySZ44.js":"4158610cbea80a3fb391dc2a567a4c99774903e47199bf627a9806f563c80ddb","assets/OrbScene-C9jfYsSg.js":"d643d7e9f4396871e6e7d1ce011ef07ff6cb06bd0f0005284c03d7a073cbb508","assets/PhotoEditor-D40WasTJ.js":"cdc2734bcabda80cdb0a8c0068bf799be73d009d59701ef5ff48c8c1d2e9502b","assets/PhotoEditor-Q1NSKJ0Z.css":"1bc9a0126155c194d7d3d0be9fd22c17109a4da4d8b7f1d86bf26222b667bc20","assets/Routines-DNSR3IYJ.css":"d954ad0e165f55fa8445469b024c64f14558382b337634de22a3c3038a4aaa40","assets/Routines-sNtXkWp3.js":"d80f55b32d30aeb93ac669dcab98c125d7dcbd3e9d3d7ad87a441e4a8c6c5cf5","assets/Writing-54dhlJpW.js":"bbd90e3d2f79a4ea94dcec0afe7fce69a3a3bdaa9357904df2ed35055c23e710","assets/cutout.worker-D_iAor_4.js":"30e345f274ba97b4f6aeeea794406f61f7272d2ed145e33cdd8dc6909b5bec5c","assets/device-BUuW0fiR.js":"55cb1fc0eb83420b215793a96a24a4f31db11749580135f623a8686ee8e95fe3","assets/drag-measure-B6TsLc7z.js":"31ad45d908782037105cd59a2d1396f361473fa9e9a975245a5aea5e3d37df07","assets/gsap-BmURElnN.js":"29e85e1b223304cc4e3301a424986fe485deb95551075984359c94d6b70f534d","assets/hosted-BP2YAavY.js":"75c2b5bcc9ced9a3d0bc90601a3da9d89309530f338c537cba51d0125775aae3","assets/index-C6KrWi3a.js":"c7da44bafb40ea4480837f7ae223886384e42cd8e69c8acb4905835b2690538a","assets/index-C8Vvt_DG.js":"4f28859a94d57489503a9c9fd06deb7ed445924759bbcf2f366fcfe65e368230","assets/index-CNvFBxW7.css":"88b6542acf1c6670a280fca3fc73de0e67070c5c30f324304c13b6d63d3ae94e","assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2":"3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe","assets/inter-cyrillic-wght-normal-2agz58b6.woff2":"1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c","assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2":"9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798","assets/inter-greek-wght-normal-Cya7PFu9.woff2":"3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3","assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2":"8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110","assets/inter-latin-wght-normal-B-_oQOMI.woff2":"7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90","assets/inter-vietnamese-wght-normal-DhWuCktV.woff2":"b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be","assets/layout-fetched-DdJ8kBxy.js":"bce4a1b8fc115b1d91b0dff83b154135dbcb1b9a9892a42b9d340cf67eddbfea","assets/measure-vbfe7_sJ.js":"88732fce61b1b2b7681ebbcb5414bc5d7e83f5384f04d8ee45413366d192d186","assets/ocr/eng.traineddata.gz":"45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91","assets/particles-eUuwSdFL.js":"a1675a03e91016292fe1c7fb7ad99341832d20627b744b0914315a51e1b1b9c1","assets/search-CPFpoG0p.js":"60902e39c55bb6f59f95203f4155e796c839a82e5448908bee4e2bb8d583f95e","assets/search-b_dQbKUw.css":"bfdecea09e792a0f64cb80d43b794079787d622f8ab9d8e14e2cbaab14bd7f85","assets/tesseract-core-lstm-XKpdG4Zc.js":"48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2","assets/tesseract-core-lstm.wasm":"220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b","assets/three.module-PUZ5lKtV.js":"53575d0d6d22cad74e06028779699fe7c76f3f8d97286ed2cd616542620dc3c1","assets/worker.min-B9Bty8gg.js":"38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842","assets/workspace-BPjWrkiD.js":"b99b5f6e477bbe9910c1854708f4f5499db2124016aded81b7fd834a762c8904","design/fiber-license.txt":"9c35b5de7b7493a707fffe4eb23bd2f7f449153c1911f7c6eefb4e591fd5349a","design/fraunces-italic.woff":"2a6af7326479ec30dc6ab06a2870ed388f09fa46fa8b4e9778f42cf48767b6d9","design/fraunces-ofl.txt":"6732d6cc72c5d09292ff754dc1f39d9ea14918f74e87a17afa3f00a5120c3d48","design/living-orb-640.webp":"f5d9948e5e4c5e2bc8783c8d274adacb0f071c526632f82dcfb1794e3ffeb9d1","design/living-orb.webp":"7c9ea6158f3433b297aec1e49313fcc4c78ee75df6b717381c27b491135acac0","design/react-bits-license.txt":"4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02","design/share-card.jpg":"77d3c7c7ccb48f5d1a78c158f33496c736e28bf499636883c8108b87c812b5e4","favicon.ico":"c7f4b8b1489d898d799e2b808b7548cb9d028a1ccfb9ab49061033e721ef38fa","google248eb5395443d90d.html":"61425f7ea5caec2232c2c1a5197be6f14d38d7825cf6e36cf715044bb5570421","google4d059c02b394e382.html":"3ce68004518693830cfc04f6c8fdf9f37ff21008d0588268848ff60103f51153","google5f5729b47784078f.html":"47fe5e5c359cb7d567fedc2b091de28732e3f0fdf3390fc16e3f45d4299df766","icon-192.png":"5bc6aa9d20130630790c494513e34ecf2f57936ee6d375e587a1516f4cc9a9ee","icon-512.png":"d3a407c58dec114f6ff5b6c361368efe1cab4f74dc78e34fc69a3c6a021cd2bd","icon.svg":"ee816854e218078b8d735a210cb52a5a6f16a23ad756eafc996c555e293cb62d","index.html":"badeb875e942b71586c2d6e3f1fddeaac549a1179c06d63ff956170d1981c86c","licenses.txt":"3a400714a031cc2cab7d767c8aff43962edcddca2c6d57f71e63fe3aeb024d24","manifest.webmanifest":"f779b662577259d5f159df48956919b56a23dbc55a5b138dba2e721202de916f","offline.html":"5f5412e77344642cdd273f9cf6c2b71f960cd1b5ade0b234701339729ec17410","policies.css":"fba6dcff4a38d0848d7620434fdc20930bbcaab5c32e751911c4951833a6e29d","privacy.html":"743905766ad7064197689a300e9322849cf6fd475a9f96f20abb9596f3846dec","robots.txt":"4bf35d1c99a8872b190faa62ce75135e871544d93aa35f4cf22aed24d67a8231","sitemap.xml":"f9f7bc68674ed602812f4ee9cab0becbf121add6afe8488af5b9fd38a57290e3","sw.js":"843e169561d300a500b82d589eb0b682c4739b343e1d7cf2887123ce3be0abae","terms.html":"f4ce64c69c390b80e2df8661802c2221b4c89d00407d3e8798d7e1b094e1ad5f","theme.js":"0dd0c25a9f01541016c76109ca1025413155c0b56c1db66ec319ffc8a9b52bae","weekly-planner.html":"84ddd7f7f4fb6378f9c7eb6d3ec52cfc51d131d7e89538799181fbe767609afa","yourverse-tab-32.png":"8d1b3cf84b4fc92d2407ce83bd3ca338f80b2c340d4b5fd283803b18f9c8a723"}
+          const read = async (path, digest) => {
+            let response = await fetch(origin + path, { redirect:'manual', signal:AbortSignal.timeout(20000) })
+            if([301,302,307,308].includes(response.status)) {
+              const dest = new URL(response.headers.get('location'),origin)
+              assert.equal(dest.origin,origin)
+              assert.equal(dest.pathname,path.replace(/\.html$/,'').replace(/\/$/,'') || '/')
+              console.log('Clean URL',path,dest.pathname)
+              response = await fetch(dest,{redirect:'error',signal:AbortSignal.timeout(20000)})
+            }
+            const body = Buffer.from(await response.arrayBuffer())
+            assert.equal(response.status,200,path)
+            assert.equal(createHash('sha256').update(body).digest('hex'),digest,path + ' release digest')
+            if(path==='/icon-192.png'||path==='/icon-512.png'||path==='/favicon.ico'){
+              assert.match(response.headers.get('content-type')||'', /^image\//)
+              assert(!/noindex/i.test(response.headers.get('x-robots-tag')||''))
+            }
+            if(path==='/')assert(!/noindex/i.test(response.headers.get('x-robots-tag')||''))
+            if(path.startsWith('/app')) {
+              assert.match(response.headers.get('x-robots-tag') || '',/noindex/)
+              assert.match(response.headers.get('cache-control') || '',/no-store/)
+            }
+            if(path==='/'||path.startsWith('/app')) assert.match(response.headers.get('content-security-policy') || '',/frame-ancestors 'none'/)
+            console.log('Checked',path)
+            return body.toString()
+          }
+          const missing = await fetch(origin+'/missing-page-check',{redirect:'manual'})
+          assert.equal(missing.status,404)
+          assert.match(await missing.text(),/Page not found/)
+          console.log('Branded 404 confirmed')
+          const html=await (await fetch(origin)).text()
+          for (const field of ['og:title','og:description','og:image','twitter:card','twitter:image','twitter:title','twitter:description']) {
+            assert(html.indexOf('"'+field+'"')>0 && html.indexOf('"'+field+'"')<html.indexOf('</head>'))
+          }
+          assert(html.includes('YourVerse | Your day in one place'))
+          console.log('Raw HTML social cards passed')
+          assert(html.includes('name="msvalidate.01"'))
+          const guide=await fetch(origin+'/weekly-planner',{redirect:'error'})
+          console.log('Guide status',guide.status,guide.headers.get('cf-cache-status'))
+          assert.equal(guide.status,200)
+          assert(!/noindex/i.test(guide.headers.get('x-robots-tag')||''))
+          assert((await guide.text()).includes('How to plan your week'))
+          const sitemap=await (await fetch(origin+'/sitemap.xml')).text()
+          assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)/g)].map(m=>m[1]),[origin+'/',origin+'/weekly-planner'])
+          console.log('Guide, Bing verification and both sitemap URLs confirmed')
+          let client
+          for(const [file,digest] of Object.entries(hashes)){
+            const text=await read(file==='index.html'?'/':'/'+file,digest)
+            if(file.startsWith('assets/hosted-'))client=text
+          }
+          for(const route of ['','/calendar','/inbox','/fitness','/nutrition','/wardrobe','/shopping','/finance','/collections','/planner','/notes','/entertainment','/settings'])await read('/app'+route,hashes['index.html'])
+          const url=client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+          const key=client.match(/sb_publishable_[\w-]+/)?.[0]
+          if(!url||!key)throw Error('Missing publishable settings')
+          const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},redirect:'error'})
+          assert(response.ok)
+          const {external}=await response.json()
+          assert.deepEqual(Object.keys(external).filter(k=>external[k]).sort(),['email','github','google'])
+          const request=new URL('/auth/v1/authorize',url)
+          request.searchParams.set('provider','google')
+          request.searchParams.set('redirect_to',origin+'/app')
+          const start=await fetch(request,{redirect:'manual',signal:AbortSignal.timeout(15000)})
+          assert([302,303,307].includes(start.status))
+          const dest=new URL(start.headers.get('location'))
+          assert.equal(dest.origin,'https://accounts.google.com')
+          assert.equal(dest.searchParams.get('redirect_uri'),url+'/auth/v1/callback')
+          assert(dest.searchParams.get('client_id')?.endsWith('.apps.googleusercontent.com'))
+          console.log('Google authorization redirects to Google with the approved callback. No login performed.')
+          const endpoint=url+'/functions/v1/yourverse-account'
+          assert(client.includes('yourverse-account'))
+          const cors=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST'}})
+          assert.equal(cors.status,204)
+          assert.equal(cors.headers.get('access-control-allow-origin'),origin)
+          const forbidden=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:'https://untrusted.invalid'}})
+          assert.equal(forbidden.status,403)
+          console.log('Verified YourVerse app routes, asset digests, sign-in options and account origin')
+
+          const retired = 'https://vyra-workspace.pages.dev'
+          for (const path of ['/', '/app', '/app/calendar', '/app/notes', '/privacy', '/terms','/manifest.webmanifest','/assets/index-DcpzRZ8Q.js','/sitemap.xml','/no-such-path']) {
+            const r = await fetch(retired + path,{redirect:'manual',signal:AbortSignal.timeout(20000)})
+            const data = await r.text()
+            console.log('Retired route',path,r.status,r.headers.get('x-robots-tag'))
+            assert.equal(r.status,404,path)
+            assert(!data.includes('<script')&&!data.includes('YourVerse'),path)
+          }
+          const sw=await fetch(retired+'/sw.js',{redirect:'error'})
+          assert.equal(sw.status,200)
+          assert.equal(createHash('sha256').update(Buffer.from(await sw.arrayBuffer())).digest('hex'),'5da76cc5e882c6205b51072cdd80e1748d6b63da457b74c1957de7878fbbb884')
+          console.log('Old offline worker replaced with unregister-only script')
+          JS
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/audit" --ignore-scripts --no-audit --no-fund lighthouse@13
+          for device in mobile desktop; do
+            opt=""
+            if [ "$device" = desktop ]; then opt="--preset=desktop"; fi
+            "$RUNNER_TEMP/audit/node_modules/.bin/lighthouse" https://yourverse-workspace.pages.dev/ $opt --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./audit.json
+            node -e 'const r=require("./audit.json"); console.log("Scores",r.configSettings.formFactor,Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score])),r.categories.seo.auditRefs.filter(x=>x.weight && r.audits[x.id].score===0).map(x=>x.id))'
+            node -e 'let a=require("./audit.json").audits; for(let k of ["largest-contentful-paint","first-contentful-paint","total-blocking-time","cumulative-layout-shift","speed-index","server-response-time","bootup-time","mainthread-work-breakdown","render-blocking-insight","lcp-breakdown-insight"]){console.log("Metric",k,a[k]?.displayValue,JSON.stringify(a[k]?.details?.items?.slice(0,2))?.slice(0,390))}'
+          done
