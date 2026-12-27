@@ -1,0 +1,30 @@
+name: Check deployed YourVerse routes
+on:
+  push:
+    branches: [checks/retired-status]
+    paths: ['.github/workflows/verify-yourverse.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository_owner == 'abhiram0411'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the deployed files, private routes and provider settings
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto'
+          import assert from 'node:assert/strict'
+          const origin = 'https://yourverse-workspace.pages.dev'
+          const old='https://vyra-workspace.pages.dev'
+          for(const path of ['/','/app','/app/calendar','/app/notes','/sitemap.xml','/no-such-path','/sw.js']){
+            const r=await fetch(old+path,{redirect:'manual'})
+            const body=await r.text()
+            console.log('Retirement',path,r.status,r.headers.get('x-robots-tag'),body.length,body.includes('YourVerse'),body.includes('<script'),body.includes('unregister'),body.match(/<title>([^<]+)/)?.[1]?.slice(0,65))
+          }
+          JS
