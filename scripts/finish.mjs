@@ -61,11 +61,15 @@ const headers = [
 if (site) {
   const landing = site + '/'
   const shareImage = site + '/design/share-card.jpg'
+  const imageAlt = 'A blue dotted globe between the words Your and Verse'
   const website = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'YourVerse',
     url: landing,
+    image: shareImage,
+    inLanguage: 'en',
+    description: 'A personal planner for tasks, notes, workouts, meals, outfits and spending.',
     publisher: {
       '@type': 'Organization',
       name: 'YourVerse',
@@ -80,10 +84,15 @@ if (site) {
     `<meta property="og:image" content="${shareImage}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="A dotted globe over the YourVerse wordmark" />',
+    `<meta property="og:image:secure_url" content="${shareImage}" />`,
+    '<meta property="og:image:type" content="image/jpeg" />',
+    `<meta property="og:image:alt" content="${imageAlt}" />`,
+    `<meta name="twitter:image" content="${shareImage}" />`,
+    `<meta name="twitter:image:alt" content="${imageAlt}" />`,
+    '<meta name="robots" content="max-image-preview:large" />',
     '<meta name="twitter:card" content="summary_large_image" />',
   ]
-  writeFileSync('dist/index.html', html.replace('</head>', metadata.join('\n') + '\n</head>'))
+  writeFileSync('dist/index.html', html.replace('</title>', '</title>\n' + metadata.join('\n')))
   writeFileSync(
     'dist/sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
