@@ -1,5 +1,27 @@
 import { expect } from '@playwright/test'
-import { add, button, fits, openModule, records, save, signup, test } from './helpers'
+import { accessible, add, button, fits, openModule, records, save, signup, test } from './helpers'
+
+test('colour pairs persist independently of light and dark mode', async ({ workspace: page }) => {
+  await openModule(page, 'Settings')
+  const picker = page.getByRole('group', { name: 'Colour palette' })
+  const original = picker.getByRole('radio', { name: 'Ocean & Ice' })
+  const burgundy = picker.getByRole('radio', { name: 'Burgundy & Ivory' })
+  await expect(original).toBeChecked()
+  await original.press('ArrowRight')
+  await expect(burgundy).toBeChecked()
+  const root = page.locator('html')
+  await expect(root).toHaveCSS('accent-color', 'rgb(121, 13, 43)')
+  await accessible(page)
+  const appearance = page.locator('section').filter({ has: picker })
+  await button(appearance, 'Switch to dark mode').click()
+  await page.reload()
+  await expect(burgundy).toBeChecked()
+  await expect(root).toHaveCSS('accent-color', 'rgb(255, 244, 221)')
+  await page.setViewportSize({ width: 320, height: 740 })
+  await accessible(page)
+  await original.check()
+  await expect(root).toHaveCSS('accent-color', 'rgb(132, 201, 255)')
+})
 
 test('motion style survives reload and respects system changes without losing the choice', async ({
   workspace: page,

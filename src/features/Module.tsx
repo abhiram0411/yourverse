@@ -1,4 +1,4 @@
-import { pageLabel } from '../contract'
+import { pageLabel, palettes, type Palette } from '../contract'
 import { MealSearch, ExpenseBar, Trends } from './Insights'
 import { Cart, MemoryTools, memoryType } from './LibraryTools'
 import { ExerciseLibrary, ExerciseLink, RoutineSummary } from './Routines'
@@ -124,6 +124,23 @@ function Settings({ ctx }: { ctx: Context }) {
         <div className="between">
           {ctx.look.dark ? 'Dark' : 'Light'} theme <ThemeSwitch {...ctx.look} />
         </div>
+        <fieldset>
+          <legend>Colour palette</legend>
+          <div className="palette-options">
+            {(Object.keys(palettes) as Palette[]).map((id) => (
+              <label key={id}>
+                <input
+                  type="radio"
+                  name="palette"
+                  checked={ctx.look.palette === id}
+                  onChange={() => ctx.look.setPalette(id)}
+                />
+                <span data-palette={id} aria-hidden="true" />
+                {palettes[id]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label>
           Motion style
           <select

@@ -197,7 +197,7 @@ test.describe('desktop globe', () => {
     await expect(page.locator('.orb-art[data-ready=true] canvas')).toBeVisible({ timeout: 15000 })
   })
 
-  test('the map rotates without input and each letter can jump independently', async ({ page }) => {
+  test('the map keeps rotating while a letter stays raised until pointer exit', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('vyra-motion', 'balanced'))
     await page.goto('/')
     await page.addStyleTag({
@@ -230,22 +230,13 @@ test.describe('desktop globe', () => {
     await expect(letters).toHaveCount(9)
     for (const i of [1, 6]) {
       const letter = letters.nth(i)
-      // Capture the actual hover animation before a slow WebGL frame can hide its peak.
-      await letter.evaluate((group) => {
-        document.addEventListener(
-          'pointerover',
-          () => {
-            const jump = group.querySelector('text')!.getAnimations()[0]
-            if (!jump) return
-            jump.pause()
-            jump.currentTime = Number(jump.effect!.getTiming().duration) * 0.4
-          },
-          { once: true },
-        )
-      })
       await letter.locator('rect').hover()
       const glyph = letter.locator('text')
       const movement = () => glyph.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)
+      await expect.poll(movement).toBeLessThan(-8)
+      await glyph.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      const held = await page.screenshot({ clip: sample })
+      await expect.poll(async () => held.equals(await page.screenshot({ clip: sample }))).toBe(false)
       expect(await movement()).toBeLessThan(-8)
       expect(
         await letters
@@ -253,7 +244,7 @@ test.describe('desktop globe', () => {
           .locator('text')
           .evaluate((el) => el.getAnimations().length),
       ).toBe(0)
-      await glyph.evaluate((el) => el.getAnimations()[0].play())
+      await page.mouse.move(1, 1)
       await expect.poll(movement).toBe(0)
     }
   })

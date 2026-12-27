@@ -20,7 +20,18 @@ export type Page = (typeof pages)[number]
 export const pageLabel = (page: Page) =>
   page === 'Collections' ? 'Supermemory' : page === 'Planner' ? 'Tasks' : page
 export const pagePath = (page: Page) => (page === 'Planner' ? 'tasks' : page.toLowerCase())
+export const palettes = {
+  blue: 'Ocean & Ice',
+  burgundy: 'Burgundy & Ivory',
+  pine: 'Pine & Linen',
+  plum: 'Plum & Lilac',
+  espresso: 'Espresso & Honey',
+  teal: 'Teal & Pearl',
+}
+export type Palette = keyof typeof palettes
 export interface Appearance {
+  palette: Palette
+  setPalette: (palette: Palette) => void
   dark: boolean
   reduced: boolean
   toggleTheme: () => void

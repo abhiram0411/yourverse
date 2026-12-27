@@ -45,7 +45,7 @@ function supportsScene() {
   }
 }
 
-// Fixed hit areas keep the pointer over the letter even at the top of its jump.
+// Each letter keeps its original hit area while it lifts.
 const words = [
   { word: 'Your', edges: [-16, 75, 170, 274, 360] },
   { word: 'Verse', edges: [0, 85, 158, 223, 288, 360] },
@@ -146,8 +146,13 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
     gesture.current.pulse = 0
     gesture.current.redraw?.()
   }
-  function jump(e: PointerEvent<SVGGElement>) {
+  function lift(e: PointerEvent<SVGGElement>) {
     if (quiet || !e.isPrimary || window.scrollY > 12) return
+    if (e.pointerType !== 'touch') {
+      e.currentTarget.dataset.raised = ''
+      return
+    }
+    // Taps have no sustained hover, so keep their short bounce.
     const letter = e.currentTarget.querySelector('text')
     if (!letter || letter.getAnimations().length) return
     letter.animate(
@@ -181,7 +186,11 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
               {[...word].map((letter, i) => {
                 const width = edges[i + 1] - edges[i]
                 return (
-                  <g key={i} onPointerEnter={jump}>
+                  <g
+                    key={i}
+                    onPointerEnter={lift}
+                    onPointerLeave={(e) => e.currentTarget.removeAttribute('data-raised')}
+                  >
                     <rect x={edges[i]} width={width} height="190" fill="transparent" />
                     <text
                       x={edges[i]}

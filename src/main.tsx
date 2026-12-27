@@ -7,7 +7,7 @@ import { layoutKey } from './design/layout'
 import { useElasticEdges } from './design/elastic'
 import { Landing } from './design'
 import { Modal } from './modal'
-import type { LandingProps } from './contract'
+import { palettes, type Palette, type LandingProps } from './contract'
 import './ui.css'
 const Workspace = lazy(() => import('./workspace'))
 const query = new QueryClient({
@@ -15,6 +15,7 @@ const query = new QueryClient({
 })
 const media = matchMedia('(prefers-reduced-motion: reduce)')
 const root = document.documentElement
+if (!Object.hasOwn(palettes, root.dataset.palette ?? '')) root.dataset.palette = 'blue'
 const callback =
   api.browserOption &&
   !api.device &&
@@ -26,6 +27,7 @@ function App() {
   const [returning, setReturning] = useState(callback)
   const channel = useRef<BroadcastChannel | null>(null)
   const [dark, theme] = useState(root.dataset.theme === 'dark')
+  const [palette, setPalette] = useState(root.dataset.palette as Palette)
   const [preference, motion] = useState(root.dataset.preference ?? 'balanced')
   const [os, system] = useState(media.matches)
   const [error, report] = useState('')
@@ -47,7 +49,7 @@ function App() {
       tab.close()
     }
   }, [])
-  function appearance(key: 'motion' | 'theme', value: string) {
+  function appearance(key: 'motion' | 'theme' | 'palette', value: string) {
     root.dataset[key] = value
     try {
       localStorage.setItem('vyra-' + key, value)
@@ -61,9 +63,14 @@ function App() {
     root.dataset.motion = effective
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#070f20' : '#f5f9ff')
-  }, [effective, dark])
+      ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
+  }, [effective, dark, palette])
   const look = {
+    palette,
+    setPalette: (value: Palette) => {
+      appearance('palette', value)
+      setPalette(value)
+    },
     dark,
     reduced: effective === 'reduced',
     toggleTheme: () => {

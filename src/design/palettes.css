@@ -1,0 +1,92 @@
+/* The picker and the interface share the same pair of colours. */
+[data-palette='blue'] {
+  --deep: #134fc3;
+  --pale: #daeaff;
+}
+[data-palette='burgundy'] {
+  --deep: #790d2b;
+  --pale: #fff4dd;
+}
+[data-palette='pine'] {
+  --deep: #124c38;
+  --pale: #f5efdc;
+}
+[data-palette='plum'] {
+  --deep: #512257;
+  --pale: #f4eaff;
+}
+[data-palette='espresso'] {
+  --deep: #542b1a;
+  --pale: #ffdf9e;
+}
+[data-palette='teal'] {
+  --deep: #00545c;
+  --pale: #e5faf6;
+}
+
+:root[data-palette]:not([data-palette='blue']) {
+  --ink: color-mix(in srgb, var(--deep) 43%, black);
+  --bg: color-mix(in srgb, var(--pale) 70%, white);
+  --surface: color-mix(in srgb, var(--pale) 24%, white);
+  --text: var(--ink);
+  --accent: var(--deep);
+  --poster: var(--deep);
+  --on-accent: var(--surface);
+  --focus: var(--accent);
+  --muted: color-mix(in srgb, var(--text) 74%, var(--surface));
+  --control: color-mix(in srgb, var(--text) 59%, var(--surface));
+  --border: color-mix(in srgb, var(--text) 21%, var(--surface));
+  --tint: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --elevated: color-mix(in srgb, var(--text) 7%, var(--surface));
+  &[data-theme='dark'] {
+    --bg: var(--ink);
+    --surface: color-mix(in srgb, var(--deep) 58%, #0e0c11);
+    --text: color-mix(in srgb, var(--pale) 75%, white);
+    --accent: var(--pale);
+  }
+  .landing {
+    --demo: var(--ink);
+    --ice: var(--pale);
+    --azure: var(--deep);
+  }
+  .landing .hero::before {
+    background: radial-gradient(ellipse at 50% 42%, var(--tint), var(--bg) 75%);
+  }
+  .tone-track {
+    background: linear-gradient(115deg, var(--accent), var(--muted));
+  }
+  .tone-thumb {
+    background: var(--on-accent);
+    color: var(--accent);
+  }
+}
+.palette-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  gap: 10px;
+}
+.palette-options label {
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  font-size: 0.81rem;
+  line-height: 1.25;
+}
+.palette-options label:has(:checked) {
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.palette-options label:hover {
+  border-color: var(--accent);
+}
+.palette-options span {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: 30px;
+  border-radius: 6px;
+  background: linear-gradient(112deg, var(--deep) 54%, var(--pale) 54.5%);
+  box-shadow: inset 0 0 0 1px #0001;
+}

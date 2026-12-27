@@ -35,10 +35,11 @@ function Globe({ gesture, onReady, onLost }: Props) {
   const { gl, camera, size, invalidate } = useThree()
   const bands = latitudeBands(size.width)
   const { geometry, pitch, pick } = useMemo(() => {
-    const { xyz, land, pitch, pick } = particles(bands)
+    const { xyz, land, grain, pitch, pick } = particles(bands)
     const geometry = new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(xyz, 3))
       .setAttribute('land', new Float32BufferAttribute(land, 1))
+      .setAttribute('grain', new Float32BufferAttribute(grain, 1))
     return { geometry, pitch, pick }
   }, [bands])
   const [material] = useState(

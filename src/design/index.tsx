@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter'
 import './style.css'
+import './palettes.css'
 export { Landing } from './Landing'
 export { ThemeSwitch } from './theme'
 export { PhotoStack, DepthCard } from './Primitives'
