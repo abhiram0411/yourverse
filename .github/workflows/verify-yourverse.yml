@@ -161,11 +161,13 @@ jobs:
               const context=await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce',serviceWorkers:'block'})
               const page=await context.newPage()
               const errors=[]
+              let requestedVerification=false
               page.on('pageerror',e=>errors.push(e.message))
               await page.route('**/*',route=>{
                 const request=route.request()
                 const destination=new URL(request.url()).origin
-                return (destination===origin&&request.method()==='GET')||destination==='https://challenges.cloudflare.com'?route.continue():route.abort()
+                if(destination==='https://challenges.cloudflare.com'&&request.url().includes('/turnstile/v0/api.js')) requestedVerification=true
+                return destination===origin&&request.method()==='GET'?route.continue():route.abort()
               })
               await page.goto(origin,{waitUntil:'networkidle'})
               await page.getByRole('button',{name:'Get started',exact:true}).first().waitFor()
@@ -196,13 +198,13 @@ jobs:
               assert.equal(await dialog.getByRole('button',{name:'Sign in with Apple',exact:true}).count(),0)
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
               console.log('Verified local provider marks, accessible labels and closed Apple option',width)
-              assert(!page.frames().some(frame=>frame.url().startsWith('https://challenges.cloudflare.com/')))
-              const script=page.waitForResponse(response=>response.url().startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js') && response.ok())
+              assert.equal(requestedVerification,false,'No verification before email choice')
               await dialog.getByRole('button',{name:'Continue with email',exact:true}).click()
-              await script
-              await dialog.getByLabel('Human verification').waitFor({state:'attached'})
+              await dialog.getByText('Verification unavailable. Try again or use Google or GitHub.',{exact:true}).waitFor()
+              assert(requestedVerification,'Expected real widget script request')
+              assert(!(await dialog.getByRole('button',{name:'Email me a sign-in link',exact:true}).isEnabled()))
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-              console.log('Verified real Turnstile client loads only after choosing email; no authentication request sent',width)
+              console.log('Verified deployed email widget requests Turnstile and fails closed when script is blocked',width)
               await context.close()
             }
           }finally{await browser.close()}
