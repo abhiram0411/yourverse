@@ -1,0 +1,35 @@
+name: Diagnose public YourVerse startup
+on:
+  push:
+    branches: [checks/public-performance-baseline]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/audit" --ignore-scripts --no-audit --no-fund lighthouse@13
+          for run in 1 2 3; do
+            "$RUNNER_TEMP/audit/node_modules/.bin/lighthouse" https://yourverse-workspace.pages.dev/ --only-categories=performance --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path="$RUNNER_TEMP/report.json"
+            RUN="$run" node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs'
+          const r=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/report.json','utf8'))
+          const a=r.audits
+          const metric=key=>a[key]?.numericValue
+          const unit=process.env.RUN
+          console.log('PERF_SAMPLE',JSON.stringify({run:unit,performance:r.categories.performance.score,metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index','server-response-time','interactive'].map(key=>[key,metric(key)]))}))
+          const pick=(audit,fields,limit=12)=> (a[audit]?.details?.items||[]).slice(0,limit).map(x=>Object.fromEntries(fields.map(k=>[k,x[k]])))
+          console.log('MAIN_THREAD',JSON.stringify(pick('mainthread-work-breakdown',['group','duration'])))
+          console.log('BOOTUP',JSON.stringify(pick('bootup-time',['url','total','scripting','scriptParseCompile'])))
+          console.log('LONG_TASKS',JSON.stringify(pick('long-tasks',['url','startTime','duration'])))
+          console.log('NETWORK',JSON.stringify(pick('network-requests',['url','startTime','endTime','transferSize','resourceSize','resourceType'],35)))
+          console.log('UNUSED_JS',JSON.stringify(pick('unused-javascript',['url','totalBytes','wastedBytes','wastedMs'])))
+          console.log('LCP_BREAKDOWN',JSON.stringify(a['lcp-breakdown-insight']?.details||a['lcp-breakdown']?.details||{}).slice(0,3000))
+          JS
+          done
