@@ -111,6 +111,21 @@ if (site) {
       landing +
       '</loc></url><url><loc>' + landing + 'weekly-planner</loc></url></urlset>',
   )
-  writeFileSync('dist/robots.txt', read('/robots.txt') + 'Sitemap: ' + site + '/sitemap.xml\n')
+  writeFileSync('dist/sitemap.txt', [landing, landing + 'weekly-planner'].join('\n') + '\n')
+  writeFileSync(
+    'dist/robots.txt',
+    read('/robots.txt') + 'Sitemap: ' + site + '/sitemap.xml\n' + 'Sitemap: ' + site + '/sitemap.txt\n',
+  )
+  for (const path of ['/sitemap.xml', '/sitemap.txt', '/robots.txt']) {
+    headers.push(path, '  Cache-Control: no-cache')
+  }
+  if (site === 'https://yourverse-workspace.pages.dev') {
+    const analyticsCsp = headers[1]
+      .replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
+      .replace("connect-src 'self'", "connect-src 'self' https://cloudflareinsights.com")
+    for (const path of ['/', '/weekly-planner']) {
+      headers.push(site + path, '  ! Content-Security-Policy', analyticsCsp, '  ! Referrer-Policy', '  Referrer-Policy: strict-origin')
+    }
+  }
 } else headers.push('/*', '  X-Robots-Tag: noindex')
 writeFileSync('dist/_headers', headers.join('\n') + '\n')

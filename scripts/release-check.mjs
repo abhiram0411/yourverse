@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 const headers = readFileSync('dist/_headers', 'utf8')
 const csp = headers.match(/Content-Security-Policy: (.*)/)[1]
 assert.match(headers, /\/app\*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: private, no-store/)
@@ -32,6 +33,40 @@ if (publicSite) {
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]),
     [landing, landing + 'weekly-planner'],
   )
+  assert.equal(readFileSync('dist/sitemap.txt', 'utf8'), landing + '\n' + landing + 'weekly-planner\n')
+  assert(readFileSync('dist/robots.txt', 'utf8').includes(`Sitemap: ${landing}sitemap.txt`))
+  assert.match(headers, /\/sitemap\.xml\n  Cache-Control: no-cache/)
+  assert.match(headers, /\/sitemap\.txt\n  Cache-Control: no-cache/)
+  assert(!csp.includes('cloudflareinsights.com'), 'Default CSP must exclude analytics')
+  if (landing === 'https://yourverse-workspace.pages.dev/') {
+    assert(headers.includes(landing + '\n  ! Content-Security-Policy'))
+    assert(headers.includes(landing + 'weekly-planner\n  ! Content-Security-Policy'))
+  }
+  const traffic = readFileSync('dist/traffic.js', 'utf8')
+  for (const [url, allowed] of [
+    ['https://yourverse-workspace.pages.dev/', true],
+    ['https://yourverse-workspace.pages.dev/weekly-planner', true],
+    ['https://yourverse-workspace.pages.dev/app', false],
+    ['https://yourverse-workspace.pages.dev/app/calendar', false],
+    ['https://yourverse-workspace.pages.dev/?code=example', false],
+    ['https://yourverse-workspace.pages.dev/#error=example', false],
+    ['https://preview.yourverse-workspace.pages.dev/', false],
+  ]) {
+    const appended = []
+    runInNewContext(traffic, {
+      location: new URL(url),
+      document: {
+        querySelector: () => null,
+        createElement: () => ({ dataset: {} }),
+        head: { append: (script) => appended.push(script) },
+      },
+    })
+    assert.equal(appended.length, allowed ? 1 : 0, url)
+    if (allowed) {
+      assert.equal(appended[0].src, 'https://static.cloudflareinsights.com/beacon.min.js')
+      assert.equal(JSON.parse(appended[0].dataset.cfBeacon).spa, false)
+    }
+  }
   assert(html.includes(`property="og:url" content="${landing}"`))
   assert(html.includes(`property="og:image" content="${landing}design/share-card.jpg"`))
   const image = landing + 'design/share-card.jpg'

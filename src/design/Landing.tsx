@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -256,6 +256,16 @@ export function Landing(props: LandingProps) {
   const browser = device || mode === 'browser'
   const quiet = reduced || document.documentElement.dataset.motion === 'subtle'
   useJourney(quiet, mode !== null)
+  useEffect(() => {
+    if (!browserOption || device || local || location.origin !== import.meta.env.VITE_SITE_URL ||
+        location.pathname !== '/' || location.search || location.hash ||
+        document.getElementById('public-traffic')) return
+    const script = document.createElement('script')
+    script.id = 'public-traffic'
+    script.src = '/traffic.js'
+    script.async = true
+    document.head.append(script)
+  }, [local])
   const opener = useRef<HTMLElement | null>(null)
   const login = mode === 'login'
   const open = (next: 'login' | 'signup' | 'browser') => {
