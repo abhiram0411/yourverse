@@ -15,6 +15,7 @@ if (publicSite) {
   const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
   const landing = html.match(/<link rel="canonical" href="([^"]+)" \/>/)?.[1]
   assert(landing)
+  assert.match(html.replace(/<noscript>[\s\S]*?<\/noscript>/gi, ''), /<h1>YourVerse daily planner app<\/h1>/)
   assert.equal(new URL(landing).pathname, '/')
   const slugs = ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']
   const urls = [landing, ...slugs.map((slug) => landing + slug)]
@@ -138,6 +139,15 @@ const browser = await chromium.launch({
 })
 const origin = 'http://127.0.0.1:4174'
 try {
+  // The same public heading, description and guide links are useful without JS.
+  const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 850 } })
+  const staticPage = await staticContext.newPage()
+  await staticPage.goto(origin, { waitUntil: 'load' })
+  assert.equal(await staticPage.locator('h1').count(), 1)
+  assert.equal(await staticPage.locator('h1').innerText(), 'YourVerse daily planner app')
+  assert(await staticPage.locator('#startup-copy h1').isVisible())
+  assert(await staticPage.locator('#startup-copy a[href="/weekly-planner"]').isVisible())
+  await staticContext.close()
   for (const width of [390, 1366]) {
     const context = await browser.newContext({
       viewport: { width, height: 850 },
@@ -166,6 +176,13 @@ try {
     await page.getByRole('button', { name: 'Get started' }).first().waitFor()
     assert.equal(await page.locator('.orb-float img').getAttribute('alt'), 'Blue dotted globe representing YourVerse')
     assert.equal(await page.locator('.orb-art').getAttribute('aria-hidden'), 'true')
+    assert.equal(await page.locator('#startup-copy').count(), 0)
+    assert.equal(await page.locator('.landing h1').count(), 1)
+    // A logo next to the brand's visible text is intentionally decorative.
+    assert.deepEqual(await page.locator('.landing img').evaluateAll(imgs => imgs
+      .filter(img => !img.getAttribute('alt')?.trim() &&
+        !(img.getAttribute('alt') === '' && img.closest('.brand')?.textContent.trim() === 'YourVerse'))
+      .map(img => img.getAttribute('src'))), [])
     if (publicSite) {
       const card = await context.request.get(origin + '/design/share-card.jpg')
       assert.equal(card.status(), 200)

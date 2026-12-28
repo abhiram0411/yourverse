@@ -1,6 +1,10 @@
 # YourVerse project handoff
 
-## Active release · reversed colour palettes · 28 December 2026
+## Active release · image description · 28 December 2026
+
+[YourVerse](https://yourverse-workspace.pages.dev/) serves [3186ff4e](https://github.com/abhiram0411/yourverse/commit/3186ff4edf6ebf900b976d7171ebfec4f405317d) from Cloudflare Pages production deployment `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full release gate and hosted build passed. See [search and traffic monitoring](docs/search-analytics-check.md) for Cloudflare traffic, verified Google/Bing observations, the additional diagnostic test outcome and the separately tested initial HTML candidate. Promotion remains deferred; storage and enrollment unchanged.
+
+## Prior release · reversed colour palettes · 28 December 2026
 
 [YourVerse](https://yourverse-workspace.pages.dev/) serves [9334710a](https://github.com/abhiram0411/yourverse/commit/9334710ac11a108396a1a4a6e000d9e0a73a60ae) from production Pages deployment `3bbac59f-cdb5-4662-ae2e-9a70fbbefd9c` (previous verified deployment `8bd8f7b5-8f8a-4b1a-9a07-9662438b2870`). Six non-blue palettes exchange the exact deep/pale background and accent roles; Ocean & Ice remains unchanged. Native control scheme and toggle labels follow the visible colors. Stored palette identifiers, sign-in, account Edge Function, storage and enrollment are unchanged. [Full checks](https://github.com/abhiram0411/yourverse/actions/runs/52280187752), [hosted build](https://github.com/abhiram0411/yourverse/actions/runs/52280187763), and [live verification](https://github.com/abhiram0411/yourverse/actions/runs/52281210385) passed. All earlier release entries below are historical. Promotion remains deferred.
 
