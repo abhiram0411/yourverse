@@ -164,6 +164,8 @@ try {
     })
     await page.goto(origin, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Get started' }).first().waitFor()
+    assert.equal(await page.locator('.orb-float img').getAttribute('alt'), 'Blue dotted globe representing YourVerse')
+    assert.equal(await page.locator('.orb-art').getAttribute('aria-hidden'), 'true')
     if (publicSite) {
       const card = await context.request.get(origin + '/design/share-card.jpg')
       assert.equal(card.status(), 200)

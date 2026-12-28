@@ -234,7 +234,7 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
                 : '/design/living-orb-640.webp 640w, /design/living-orb.webp 1100w'
             }
             sizes="(max-width: 760px) min(87vw, 45svh), min(47vw, 75svh, 800px)"
-            alt=""
+            alt="Blue dotted globe representing YourVerse"
           />
           {Scene && (
             <SafeCanvas key={renderer} lost={onLost}>
