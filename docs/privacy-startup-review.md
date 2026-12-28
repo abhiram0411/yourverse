@@ -10,3 +10,14 @@ Scope: source, catalog policies, provider advisories, and normal public-page per
 - Provider info-only indexing suggestions were not applied without workload evidence. Legal/privacy compliance, real-world field performance, ranking and incoming search traffic are not certified by these checks.
 
 Production deployment requires owner approval and successful verification. Public enrollment and stored records must remain unchanged.
+
+## Verified production release
+
+Owner corrected the release preference to publish after checks pass. Application commit [19cf48a4](https://github.com/abhiram0411/yourverse/commit/19cf48a41f2746d701118955fcad1e05747c5df3), Pages deployment `8bd8f7b5-8f8a-4b1a-9a07-9662438b2870`, previous deployment `0e388280-33cb-4d19-b0ae-6c692b004870`. No application user rows were modified or deleted during release. Supabase account function version 2 was read back exactly: three files match the reviewed source, gateway setting unchanged, explicit Auth verification preserved. The registration flag was read as false after publication.
+
+- [Full gate](https://github.com/abhiram0411/yourverse/actions/runs/52276728026): 44 unit and 70 browser tests passed; zero reported npm audit vulnerabilities.
+- [Hosted release build](https://github.com/abhiram0411/yourverse/actions/runs/52276727965): simulated GitHub/Google/existing-account email OAuth, export and deletion checks, browser-only mode and release packaging passed.
+- [Live verification](https://github.com/abhiram0411/yourverse/actions/runs/52277885982): all 74 public asset digests, 13 workspace routes, 404, social cards, robots, both sitemaps, guide canonicals, private cache and indexing headers, and homepage at 390/1366 px passed. No hosted SDK requested by a fresh anonymous homepage.
+- [Live mobile measurement](https://github.com/abhiram0411/yourverse/actions/runs/52277886123): Lighthouse 92/95/95 (prior 93/94/94), median LCP 2.85 s (prior 3.09 s), CLS 0 in all three, median TBT 47.5 ms (prior 22 ms). No hosted SDK in any sample. Single lab scores vary; eliminated ~62 KB transferred on the anonymous path; do not promise universal speed or traffic gains.
+
+No live authenticated deletion, penetration test, external compliance certification, or real-user field metrics were performed. Separate durable discarded-photo retry remains a possible future improvement. No promotional activities were started.

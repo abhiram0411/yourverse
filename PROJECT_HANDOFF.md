@@ -1,5 +1,9 @@
 # YourVerse project handoff
 
+## Current release · 28 December 2026
+
+The active [YourVerse homepage](https://yourverse-workspace.pages.dev/) serves [application commit `19cf48a4`](https://github.com/abhiram0411/yourverse/commit/19cf48a41f2746d701118955fcad1e05747c5df3) in Cloudflare Pages production deployment `8bd8f7b5-8f8a-4b1a-9a07-9662438b2870` (production branch label `main`). Previous good deployment `0e388280-33cb-4d19-b0ae-6c692b004870`. Account Edge Function version 2 has the verified owner-folder cleanup. Registration remains closed and storage unchanged. The full release gate (44 unit, 70 browser tests), hosted simulation, all 74 asset digests and live routes passed. See [current privacy/startup review](docs/privacy-startup-review.md). Promotion remains deferred. Earlier deployment notes below are historical.
+
 ## Start here
 
 The active [YourVerse homepage](https://yourverse-workspace.pages.dev/) serves [eb9d85dd](https://github.com/abhiram0411/yourverse/commit/eb9d85ddbbb96ee57926cb7d7d57611f8194352c) from feature/share-seo, Pages deployment 8e5bf067-2d87-473a-b0cb-15c20699b054. The production branch label is main. This release builds on the Cloudflare-confirmed globe and palette version 48c887f6. The last known working deployment before this work was ed8aac10-8286-4f80-80bd-ee957ab192e6. Avoid f1ed19d5-a764-4566-a15f-4b47bc809fe9 because its index.html rewrite redirected workspace URLs to the root.
