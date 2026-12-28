@@ -1,6 +1,10 @@
 # YourVerse project handoff
 
-## Active release · initial homepage HTML · 28 December 2026
+## Active release · no-account planner guide
+
+Production commit `ee2e9f7a173631f4b6b9dde8585939f2304abde7`, deployment `b2c17ef2-04ca-4c83-9a13-c1ab0805b208`. Rollback `20136ac9-f186-4d07-8f0d-b139f96d1a91`. Public [planner without an account](https://yourverse-workspace.pages.dev/planner-without-account) adds a practical browser-only workflow, export guidance and cloud/local comparison. The sitemap, homepage and all related guides link to the new page. [Full gate](https://github.com/abhiram0411/yourverse/actions/runs/52325986263) (44 unit, 70 browser), [hosted build](https://github.com/abhiram0411/yourverse/actions/runs/52325986345) and [live verification](https://github.com/abhiram0411/yourverse/actions/runs/52327320093) passed. Live checks verified 75 release assets and existing route protections. No app storage or enrollment changes.
+
+## Prior release · initial homepage HTML · 28 December 2026
 
 Production commit `ee209784802f95bfc1d5e491dc7a0c83ced8cda6`, deployment `20136ac9-f186-4d07-8f0d-b139f96d1a91`; rollback `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full checks, hosted build and live verification passed. See [public SEO verification](docs/search-analytics-check.md). Existing app and data behavior unchanged.
 
