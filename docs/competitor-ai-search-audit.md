@@ -15,6 +15,12 @@ Bing Webmaster Tools, Keyword Research, all countries, languages and devices, la
 | weekly schedule | 6.6K | — | Related keyword on weekly planner report; suitable for existing weekly guide. |
 | online daily planner | No data returned | — | Results include online tools such as Any.do, TasksBoard and template makers. |
 | life planner app | No data returned | — | Results include life planning apps and comparison articles. No demand estimate available. |
+| calendar planner | 2.2K | 78 | Google Calendar, templates and physical planners; the existing study/work calendar guide fits practical use. |
+| notes organizer | No data returned | — | Evernote, Obsidian, Notion and OneNote appear; keep the concrete study/project organization example. |
+| workout log | 158 | 6 | Many printable fitness logs; YourVerse can show manual exercise, sets and reps recording. |
+| meal log | No global count displayed | — | Results are mostly food diary templates; keep the entry-based guide without dietary claims. |
+| expense tracker | 2.6K | 730 | Results include apps, reviews and spreadsheets; emphasize manual entries and monthly budget comparison. |
+| expense tracker app | 222 | — | Related keyword on expense tracker report; app intent. |
 
 Do not infer zero search demand from missing data. The broad queries include a large proportion of template or physical-product results; no claim is made about ranking or ease of ranking. Prioritize app intent, a browser-based workspace without an account, and the existing six useful guides rather than generating more near-duplicate URLs.
 
@@ -40,3 +46,11 @@ Recommended product statement: YourVerse is a browser-based daily planner for ta
 - The previous release's Google sitemap report still showed Couldn't fetch even though its live test worked. Bing was still processing the resubmitted seven-page sitemap and retained two previously discovered URLs. Do not promise AI citations, indexing or rankings until observed.
 
 Next after this research: recheck indexing when the reports update, perform the security/privacy and launch-readiness review, and defer promotion until the owner is ready.
+
+## Verified release
+
+- [Source commit](https://github.com/abhiram0411/yourverse/commit/5c10a78b71181a109d88204b87c3860adfe5b49a) is live on YourVerse. Homepage now describes a daily planner app; weekly guide includes a practical reusable checklist and WebPage/BreadcrumbList data. No new URLs or sitemap changes, private account changes, promotions, or paid services.
+- [Full checks](https://github.com/abhiram0411/yourverse/actions/runs/52272853715): 37 unit tests, 70 browser tests, zero npm audit vulnerabilities. [Production build](https://github.com/abhiram0411/yourverse/actions/runs/52272853667) passed.
+- [Live checks](https://github.com/abhiram0411/yourverse/actions/runs/52273897428) passed. Seven public URLs returned 200 with expected canonical URLs, indexability and structured data when requested with Googlebot, bingbot, OAI-SearchBot and PerplexityBot user-agent labels from the CI runner. These are HTTP compatibility tests, not verified provider-origin crawls or evidence of citations. The actual prior Google live inspection succeeded. Both sitemaps, robots, production asset digests, responsive layout, private noindex/no analytics isolation, theme and sign-in options verified.
+- Lighthouse SEO, accessibility and best practices: 100 on desktop and mobile in this lab run. Performance: desktop 99, mobile 77 (3.4s LCP and 570ms TBT, compared with 93 mobile in the prior release). Mobile results vary; diagnose during the next performance audit instead of treating these as real-user metrics or a guaranteed load time.
+- Google generative AI controls already include public content. Both Google and Bing still require discovery/index processing. The owner can monitor [Bing AI Performance](https://www.bing.com/webmasters/aiperformance?siteUrl=https://yourverse-workspace.pages.dev/) and [Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fyourverse-workspace.pages.dev%2F). No external promotion was performed.
