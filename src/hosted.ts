@@ -34,10 +34,10 @@ export async function read(): Promise<Session> {
     media: files.data || [],
   }
 }
-export async function requestEmailLink(email: string) {
+export async function requestEmailLink(email: string, captchaToken?: string) {
   const { error } = await db().auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/app' },
+    options: { shouldCreateUser: false, emailRedirectTo: location.origin + '/app', captchaToken },
   })
   if (error) throw Error('Email sign-in unavailable')
 }

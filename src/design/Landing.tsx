@@ -15,12 +15,14 @@ import {
   googleEnabled,
   requestEmailLink,
 } from '../api'
+import { EmailVerification } from './EmailVerification'
 import { ModuleExplorer, moduleAnchor } from './ModuleExplorer'
 import { Orb } from './Orb'
 import { WeekSample } from './WeekSample'
 import { useJourney } from './journey'
 import './landing.css'
 
+const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const github = import.meta.env.VITE_ENABLE_GITHUB === 'true'
 const stories: { title: string; example: string; steps: [Page, string][] }[] = [
   {
@@ -206,6 +208,8 @@ function Guide({ start }: { start: () => void }) {
 
 function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolean) => void }) {
   const [step, setStep] = useState<'closed' | 'form' | 'sent' | 'failed'>('closed')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaAttempt, setCaptchaAttempt] = useState(0)
   if (step === 'closed')
     return (
       <button className="auth-provider" disabled={busy} onClick={() => setStep('form')}>
@@ -230,16 +234,18 @@ function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolea
       className="stack"
       onSubmit={async (event) => {
         event.preventDefault()
-        if (busy) return
+        if (busy || (turnstileSiteKey && !captchaToken)) return
         const address = String(new FormData(event.currentTarget).get('email')).trim()
         pending(true)
         setStep('form')
         try {
-          await requestEmailLink(address)
+          await requestEmailLink(address, captchaToken || undefined)
           setStep('sent')
         } catch {
           setStep('failed')
         } finally {
+          setCaptchaToken('')
+          setCaptchaAttempt((value) => value + 1)
           pending(false)
         }
       }}
@@ -254,7 +260,10 @@ function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolea
           Couldn’t request a link. Try again later or use GitHub.
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      {turnstileSiteKey && (
+        <EmailVerification key={captchaAttempt} sitekey={turnstileSiteKey} onToken={setCaptchaToken} busy={busy} />
+      )}
+      <button type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>
         {busy ? 'Requesting link…' : 'Email me a sign-in link'}
       </button>
     </form>

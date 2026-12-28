@@ -39,9 +39,9 @@ function skipHostedRead() {
     return false
   }
 }
-export async function requestEmailLink(email: string) {
+export async function requestEmailLink(email: string, captchaToken?: string) {
   if (!emailEnabled) throw Error('Email sign-in is unavailable.')
-  await (await hosted()).requestEmailLink(email)
+  await (await hosted()).requestEmailLink(email, captchaToken)
 }
 async function request<T>(body?: object): Promise<T> {
   const res = await fetch(

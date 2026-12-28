@@ -1,0 +1,78 @@
+name: Verify email bot protection
+on:
+  push:
+    branches: [feature/email-turnstile]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node --test scripts/test-providers.mjs
+      - name: Verify public configuration and build both storage modes
+        env:
+          VITE_SITE_URL: https://yourverse-workspace.pages.dev
+          VITE_ENABLE_GITHUB: 'true'
+          VITE_ENABLE_GOOGLE: 'true'
+          VITE_ENABLE_APPLE: 'false'
+          VITE_ENABLE_EMAIL: 'true'
+          VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAHF8_PPc5uH9cxEN'
+          VITE_BROWSER_OPTION: 'true'
+          VITE_DEVICE_ONLY: 'false'
+          VITE_EDGE_ACCOUNT: 'true'
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process'
+          import assert from 'node:assert/strict'
+          const origin = 'https://yourverse-workspace.pages.dev'
+          async function read(path) {
+            const url = new URL(path, origin)
+            assert.equal(url.origin, origin)
+            const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000) })
+            if (!r.ok) throw Error('Unable to read public beta configuration')
+            return r.text()
+          }
+          const html = await read('/')
+          const script = html.match(/src="(\/assets\/index-[\w-]+\.js)"/)?.[1]
+          if (!script) throw Error('Missing public entry script')
+          const entry = await read(script)
+          const hosted = entry.match(/hosted-[\w-]+\.js/)?.[0]
+          if (!hosted) throw Error('Missing public account client')
+          const client = await read('/assets/' + hosted)
+          const url = client.match(/https:\/\/[a-z0-9]+\.supabase\.co/)?.[0]
+          const key = client.match(/sb_publishable_[\w-]+/)?.[0]
+          if (!key || url !== 'https://ptzqwplchzetxxzltbvu.supabase.co') throw Error('Missing publishable settings')
+          console.log('::add-mask::' + key)
+          const env = { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }
+          for (const command of ['node scripts/check-providers.mjs', 'npm run build', 'npm run test:release', 'node scripts/check-github.mjs', 'node scripts/check-device.mjs']) {
+            const [cmd, ...args] = command.split(' ')
+            execFileSync(cmd, args, { env, stdio: 'inherit' })
+          }
+          JS
+          ! grep -iE 'vyra|daylo' dist/index.html dist/manifest.webmanifest dist/sitemap.xml dist/robots.txt dist/{privacy,terms,offline}.html
+          grep -q 'https://yourverse-workspace.pages.dev' dist/sitemap.xml
+          test ! -e dist/_worker.js
+          test -f dist/_headers
+          test -f dist/sitemap.xml
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum
+          mv dist "$RUNNER_TEMP/yourverse"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: yourverse-email-turnstile
+          path: ${{ runner.temp }}/yourverse/
+          if-no-files-found: error
+          retention-days: 1

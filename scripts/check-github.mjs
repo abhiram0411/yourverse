@@ -18,6 +18,9 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   let challenge = ''
   let emailRequests = 0
+  let verificationLoads = 0
+  const captchaEnabled = Boolean(process.env.VITE_TURNSTILE_SITE_KEY)
+  const usedCaptchaTokens = new Set()
   let verified = false
   let accept = false
   let expectedProvider = 'github'
@@ -58,6 +61,24 @@ try {
       const path = u.pathname === '/' || u.pathname.startsWith('/app') ? '/index.html' : u.pathname
       return route.fulfill({ path: 'dist' + path, headers: { 'Content-Security-Policy': csp } })
     }
+    // Simulated challenge for this local intercepted test only; never used by the live site.
+    if (u.origin === 'https://challenges.cloudflare.com' && u.pathname === '/turnstile/v0/api.js') {
+      verificationLoads++
+      return route.fulfill({ contentType: 'application/javascript', body: `
+        let sequence = 0;
+        window.turnstile = {
+          render(element, options) {
+            if (options.action !== 'email_login') throw Error('wrong action');
+            const id = 'mock-captcha-' + (++sequence);
+            const button = document.createElement('button');
+            button.id = id; button.type = 'button'; button.textContent = 'Complete test verification';
+            button.onclick = () => { options.callback('local-test-token-' + sequence); button.disabled = true; };
+            element.append(button); return id;
+          },
+          remove(id) { document.getElementById(id)?.remove(); }
+        };
+      ` })
+    }
     if (u.origin !== db) {
       errors.push('unexpected origin')
       return route.abort()
@@ -72,6 +93,12 @@ try {
       const body = req.postDataJSON()
       assert.equal(req.method(), 'POST')
       assert.equal(body.create_user, false)
+      if (captchaEnabled) {
+        const token = body.gotrue_meta_security?.captcha_token
+        assert.match(token, /^local-test-token-\d+$/)
+        assert(!usedCaptchaTokens.has(token), 'A token must not be reused')
+        usedCaptchaTokens.add(token)
+      }
       assert.equal(body.email, user.email)
       assert.equal(u.searchParams.get('redirect_to'), origin + '/app')
       assert.equal(body.code_challenge_method, 's256')
@@ -211,9 +238,14 @@ try {
   const emailButton = button('Continue with email')
   if (process.env.VITE_ENABLE_EMAIL === 'true') {
     await page.setViewportSize({ width: 320, height: 640 })
+    assert.equal(verificationLoads, 0, 'Verification must not load before opening email form')
     await emailButton.click()
     const address = page.getByLabel('Account email')
     const send = button('Email me a sign-in link')
+    if (captchaEnabled) {
+      assert(await send.isDisabled())
+      await button('Complete test verification').click()
+    }
     await address.fill('invalid')
     await send.click()
     assert.equal(emailRequests, 0)
@@ -221,9 +253,14 @@ try {
     await send.click()
     await page.getByText(/Couldn’t request a link/).waitFor()
     assert.equal(await page.getByText('Internal test detail').count(), 0)
+    if (captchaEnabled) {
+      assert(await send.isDisabled())
+      await button('Complete test verification').click()
+    }
     await send.click()
     await page.getByText(/If your account is eligible/).waitFor()
     assert.equal(emailRequests, 2)
+    if (captchaEnabled) assert.equal(usedCaptchaTokens.size, 2)
     assert(!read)
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
     await page.goto(origin + '/app?code=local-test')

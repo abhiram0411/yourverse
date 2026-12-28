@@ -1050,3 +1050,7 @@
   color: #1f1f1f;
   border-color: #555;
 }
+
+.email-verification { display: grid; justify-items: center; gap: .5rem; min-width: 0; }
+.email-verification > div { min-height: 140px; }
+.email-verification .error { margin: 0; }
