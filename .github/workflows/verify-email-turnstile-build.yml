@@ -29,7 +29,7 @@ jobs:
           VITE_ENABLE_GOOGLE: 'true'
           VITE_ENABLE_APPLE: 'false'
           VITE_ENABLE_EMAIL: 'true'
-          VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAHF8_PPc5uH9cxEN'
+          VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAHF_kA3SB7xVcISd'
           VITE_BROWSER_OPTION: 'true'
           VITE_DEVICE_ONLY: 'false'
           VITE_EDGE_ACCOUNT: 'true'
