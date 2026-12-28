@@ -16,6 +16,8 @@ if (publicSite) {
   const landing = html.match(/<link rel="canonical" href="([^"]+)" \/>/)?.[1]
   assert(landing)
   assert.equal(new URL(landing).pathname, '/')
+  const slugs = ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']
+  const urls = [landing, ...slugs.map((slug) => landing + slug)]
   const website = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
   assert.equal(website.publisher.logo, landing + 'icon-512.png')
   assert(html.includes('rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"'))
@@ -31,21 +33,21 @@ if (publicSite) {
   }
   assert.deepEqual(
     [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]),
-    [landing, landing + 'weekly-planner'],
+    urls,
   )
-  assert.equal(readFileSync('dist/sitemap.txt', 'utf8'), landing + '\n' + landing + 'weekly-planner\n')
+  assert.equal(readFileSync('dist/sitemap.txt', 'utf8'), urls.join('\n') + '\n')
   assert(readFileSync('dist/robots.txt', 'utf8').includes(`Sitemap: ${landing}sitemap.txt`))
   assert.match(headers, /\/sitemap\.xml\n  Cache-Control: no-cache/)
   assert.match(headers, /\/sitemap\.txt\n  Cache-Control: no-cache/)
   assert(!csp.includes('cloudflareinsights.com'), 'Default CSP must exclude analytics')
   if (landing === 'https://yourverse-workspace.pages.dev/') {
-    assert(headers.includes(landing + '\n  ! Content-Security-Policy'))
-    assert(headers.includes(landing + 'weekly-planner\n  ! Content-Security-Policy'))
+    for (const url of urls) assert(headers.includes(url + '\n  ! Content-Security-Policy'))
   }
   const traffic = readFileSync('dist/traffic.js', 'utf8')
   for (const [url, allowed] of [
     ['https://yourverse-workspace.pages.dev/', true],
-    ['https://yourverse-workspace.pages.dev/weekly-planner', true],
+    ...slugs.map((slug) => ['https://yourverse-workspace.pages.dev/' + slug, true]),
+    ['https://yourverse-workspace.pages.dev/calendar-planner?code=example', false],
     ['https://yourverse-workspace.pages.dev/app', false],
     ['https://yourverse-workspace.pages.dev/app/calendar', false],
     ['https://yourverse-workspace.pages.dev/?code=example', false],
@@ -76,6 +78,30 @@ if (publicSite) {
   const guide = readFileSync('dist/weekly-planner.html', 'utf8')
   assert.match(guide, /<h1>How to plan your week/)
   assert(guide.includes('rel="canonical" href="https://yourverse-workspace.pages.dev/weekly-planner"'))
+  const titles = new Set()
+  for (const slug of slugs) {
+    const content = readFileSync('dist/' + slug + '.html', 'utf8')
+    const target = 'https://yourverse-workspace.pages.dev/' + slug
+    assert(html.includes('href="/' + slug + '"'))
+    assert(content.includes('rel="canonical" href="' + target + '"'))
+    assert(content.includes('property="og:url" content="' + target + '"'))
+    assert.equal([...content.matchAll(/<h1>/g)].length, 1)
+    const title = content.match(/<title>([^<]+)<\/title>/)[1]
+    assert(!titles.has(title))
+    titles.add(title)
+    for (const other of slugs.filter((value) => value !== slug)) assert(content.includes('href="/' + other + '"'))
+    assert(content.includes('src="/traffic.js"'))
+    for (const field of ['title', 'description', 'image', 'image:alt']) {
+      const value = (key) => content.match(new RegExp(key + field + '" content="([^"]+)"'))?.[1]
+      assert(value('property="og:'))
+      assert.equal(value('name="twitter:'), value('property="og:'))
+    }
+    if (slug !== 'weekly-planner') {
+      const schema = JSON.parse(content.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+      assert.equal(schema.url, target)
+      assert.equal(schema.breadcrumb.itemListElement[1].item, target)
+    }
+  }
   assert(html.includes('name="robots" content="max-image-preview:large"'))
   assert(html.includes('name="twitter:card" content="summary_large_image"'))
   assert(html.includes('property="og:image:type" content="image/jpeg"'))
@@ -189,6 +215,18 @@ try {
     })
     assert(total <= 250 * 1024 && scene <= 250 * 1024)
     assert.deepEqual(errors, [])
+    if (publicSite) {
+      for (const slug of ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']) {
+        assert.equal(await page.locator('a[href="/' + slug + '"]').count() > 0, true)
+      }
+      for (const slug of ['calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']) {
+        const response = await page.goto(origin + '/' + slug + '.html')
+        assert.equal(response?.status(), 200)
+        assert.equal(await page.locator('h1').count(), 1)
+        assert(await page.locator('table').isVisible())
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
     await context.setOffline(true)
     await page.goto(origin + '/app/notes')
     await page.getByText('You’re offline', { exact: true }).waitFor({ timeout: 5000 })

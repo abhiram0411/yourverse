@@ -61,6 +61,8 @@ const headers = [
 ]
 if (site) {
   const landing = site + '/'
+  const publicPaths = ['/', '/weekly-planner', '/calendar-planner', '/notes-organizer', '/workout-log', '/meal-log', '/expense-tracker']
+  const publicUrls = publicPaths.map((path) => site + path)
   const shareImage = site + '/design/share-card.jpg'
   const imageAlt = 'A blue dotted globe between the words Your and Verse'
   const website = {
@@ -107,11 +109,10 @@ if (site) {
   writeFileSync('dist/index.html', html.replace('</title>', '</title>\n' + metadata.join('\n')))
   writeFileSync(
     'dist/sitemap.xml',
-    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-      landing +
-      '</loc></url><url><loc>' + landing + 'weekly-planner</loc></url></urlset>',
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      publicUrls.map((url) => '<url><loc>' + url + '</loc></url>').join('') + '</urlset>',
   )
-  writeFileSync('dist/sitemap.txt', [landing, landing + 'weekly-planner'].join('\n') + '\n')
+  writeFileSync('dist/sitemap.txt', publicUrls.join('\n') + '\n')
   writeFileSync(
     'dist/robots.txt',
     read('/robots.txt') + 'Sitemap: ' + site + '/sitemap.xml\n' + 'Sitemap: ' + site + '/sitemap.txt\n',
@@ -123,7 +124,7 @@ if (site) {
     const analyticsCsp = headers[1]
       .replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
       .replace("connect-src 'self'", "connect-src 'self' https://cloudflareinsights.com")
-    for (const path of ['/', '/weekly-planner']) {
+    for (const path of publicPaths) {
       headers.push(site + path, '  ! Content-Security-Policy', analyticsCsp, '  ! Referrer-Policy', '  Referrer-Policy: strict-origin')
     }
   }

@@ -3,7 +3,7 @@
 (() => {
   if (
     location.origin !== 'https://yourverse-workspace.pages.dev' ||
-    !['/', '/weekly-planner'].includes(location.pathname) ||
+    !['/', '/weekly-planner', '/calendar-planner', '/notes-organizer', '/workout-log', '/meal-log', '/expense-tracker'].includes(location.pathname) ||
     location.search ||
     location.hash ||
     document.querySelector('script[data-cf-beacon]')

@@ -181,6 +181,17 @@ function Guide({ start }: { start: () => void }) {
             </p>
           </details>
         </div>
+        <div>
+          <h3>Planning guides</h3>
+          <ul>
+            <li><a href="/weekly-planner">Weekly planning guide</a></li>
+            <li><a href="/calendar-planner">Calendar planner</a></li>
+            <li><a href="/notes-organizer">Notes organizer</a></li>
+            <li><a href="/workout-log">Workout log</a></li>
+            <li><a href="/meal-log">Meal log</a></li>
+            <li><a href="/expense-tracker">Expense tracker</a></li>
+          </ul>
+        </div>
       </section>
       <section className="closing">
         <h2>What will you save first?</h2>

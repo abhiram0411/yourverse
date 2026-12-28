@@ -44,3 +44,20 @@ a {
     color: #84c9ff;
   }
 }
+
+/* Shared layout for public planning guides. */
+.guide-page { max-width: 48rem; }
+.guide-header { padding: 1.5rem 0 1rem; }
+.guide-header h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -0.045em; margin: 0; }
+.guide-header p { font-size: 1.1rem; max-width: 40rem; }
+.guide-action { display: inline-block; padding: .65rem 1rem; border-radius: .7rem; border: 1px solid currentColor; font-weight: 650; text-decoration: none; }
+.guide-action:hover { text-decoration: underline; }
+.guide-example { margin: 2rem 0; padding: 1rem; border: 1px solid #7286ac; border-radius: 1rem; }
+.guide-example h2 { margin-top: .25rem; }
+.guide-example table { border-collapse: collapse; width: 100%; text-align: left; font-size: .95rem; overflow-wrap: anywhere; }
+.guide-example th, .guide-example td { padding: .65rem .3rem; border-bottom: 1px solid #7286ac; vertical-align: top; }
+.guide-example tbody th { font-weight: 500; }
+.guide-example tbody tr:last-child > * { border-bottom: 0; }
+.guide-related ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem 1rem; padding: 0; list-style: none; }
+.guide-related li a { display: block; padding: .6rem .8rem; border: 1px solid #7286ac; border-radius: .6rem; }
+.guide-page footer { margin-top: 2rem; }
