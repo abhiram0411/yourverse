@@ -17,7 +17,7 @@ if (publicSite) {
   assert(landing)
   assert.match(html.replace(/<noscript>[\s\S]*?<\/noscript>/gi, ''), /<h1>YourVerse daily planner app<\/h1>/)
   assert.equal(new URL(landing).pathname, '/')
-  const slugs = ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']
+  const slugs = ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker', 'planner-without-account']
   const urls = [landing, ...slugs.map((slug) => landing + slug)]
   const website = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
   assert.equal(website.publisher.logo, landing + 'icon-512.png')
@@ -84,6 +84,9 @@ if (publicSite) {
   assert.deepEqual([...robots.matchAll(/^Disallow: (.+)$/gm)].map((entry) => entry[1]), ['/app', '/api/'])
   assert(!/name="robots" content="[^"]*noindex/i.test(html))
   assert(html.includes('href="/weekly-planner"'))
+  const noAccount = readFileSync('dist/planner-without-account.html', 'utf8')
+  assert.match(noAccount, /<h1>Daily planner without an account<\/h1>/)
+  assert(noAccount.includes('Settings → Export data') && noAccount.includes('Does not automatically sync'))
   const guide = readFileSync('dist/weekly-planner.html', 'utf8')
   assert.match(guide, /<h1>How to plan your week/)
   assert(guide.includes('rel="canonical" href="https://yourverse-workspace.pages.dev/weekly-planner"'))
@@ -244,10 +247,10 @@ try {
     assert(total <= 250 * 1024 && scene <= 250 * 1024)
     assert.deepEqual(errors, [])
     if (publicSite) {
-      for (const slug of ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']) {
+      for (const slug of ['weekly-planner', 'calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker', 'planner-without-account']) {
         assert.equal(await page.locator('a[href="/' + slug + '"]').count() > 0, true)
       }
-      for (const slug of ['calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker']) {
+      for (const slug of ['calendar-planner', 'notes-organizer', 'workout-log', 'meal-log', 'expense-tracker', 'planner-without-account']) {
         const response = await page.goto(origin + '/' + slug + '.html')
         assert.equal(response?.status(), 200)
         assert.equal(await page.locator('h1').count(), 1)

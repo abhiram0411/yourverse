@@ -190,6 +190,7 @@ function Guide({ start }: { start: () => void }) {
             <li><a href="/workout-log">Workout log</a></li>
             <li><a href="/meal-log">Meal log</a></li>
             <li><a href="/expense-tracker">Expense tracker</a></li>
+            <li><a href="/planner-without-account">Planner without an account</a></li>
           </ul>
         </div>
       </section>

@@ -61,7 +61,7 @@ const headers = [
 ]
 if (site) {
   const landing = site + '/'
-  const publicPaths = ['/', '/weekly-planner', '/calendar-planner', '/notes-organizer', '/workout-log', '/meal-log', '/expense-tracker']
+  const publicPaths = ['/', '/weekly-planner', '/calendar-planner', '/notes-organizer', '/workout-log', '/meal-log', '/expense-tracker', '/planner-without-account']
   const publicUrls = publicPaths.map((path) => site + path)
   const shareImage = site + '/design/share-card.jpg'
   const imageAlt = 'A blue dotted globe between the words Your and Verse'
