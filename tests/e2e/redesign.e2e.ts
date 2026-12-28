@@ -1,35 +1,55 @@
 import { expect } from '@playwright/test'
 import { accessible, add, button, fits, openModule, records, save, signup, test } from './helpers'
 
-test('colour pairs persist independently of light and dark mode', async ({ workspace: page }) => {
+test('non-blue colour roles reverse and persist, while Ocean & Ice stays unchanged', async ({
+  workspace: page,
+}) => {
+  test.setTimeout(120000)
   await openModule(page, 'Settings')
   const picker = page.getByRole('group', { name: 'Colour palette' })
   const original = picker.getByRole('radio', { name: 'Ocean & Ice' })
-  const burgundy = picker.getByRole('radio', { name: 'Burgundy & Ivory' })
-  await expect(original).toBeChecked()
-  await original.press('ArrowRight')
-  await expect(burgundy).toBeChecked()
   const root = page.locator('html')
-  await expect(root).toHaveCSS('accent-color', 'rgb(121, 13, 43)')
-  await accessible(page)
   const appearance = page.locator('section').filter({ has: picker })
-  await button(appearance, 'Switch to dark mode').click()
-  await page.reload()
-  await expect(burgundy).toBeChecked()
-  await expect(root).toHaveCSS('accent-color', 'rgb(255, 244, 221)')
-  await page.setViewportSize({ width: 320, height: 740 })
-  await accessible(page)
-  const mono = picker.getByRole('radio', { name: 'Monochrome' })
-  await mono.check()
-  await page.reload()
-  await expect(mono).toBeChecked()
-  await expect(root).toHaveCSS('accent-color', 'rgb(237, 237, 237)')
-  await accessible(page)
-  await button(appearance, 'Switch to light mode').click()
-  await expect(root).toHaveCSS('accent-color', 'rgb(39, 39, 39)')
-  await accessible(page)
-  await button(appearance, 'Switch to dark mode').click()
+  const pairs = [
+    ['Burgundy & Ivory', 'rgb(121, 13, 43)', 'rgb(255, 244, 221)'],
+    ['Pine & Linen', 'rgb(18, 76, 56)', 'rgb(245, 239, 220)'],
+    ['Plum & Lilac', 'rgb(81, 34, 87)', 'rgb(244, 234, 255)'],
+    ['Espresso & Honey', 'rgb(84, 43, 26)', 'rgb(255, 223, 158)'],
+    ['Teal & Pearl', 'rgb(0, 84, 92)', 'rgb(229, 250, 246)'],
+    ['Monochrome', 'rgb(39, 39, 39)', 'rgb(237, 237, 237)'],
+  ] as const
+  await expect(original).toBeChecked()
+  await expect(root).toHaveCSS('background-color', 'rgb(245, 249, 255)')
+  await expect(root).toHaveCSS('accent-color', 'rgb(19, 79, 195)')
+  await original.press('ArrowRight')
+  for (const [name, deep, pale] of pairs) {
+    const option = picker.getByRole('radio', { name })
+    await option.check()
+    await expect(root).toHaveCSS('background-color', deep)
+    await expect(root).toHaveCSS('accent-color', pale)
+    await expect(root).toHaveCSS('color-scheme', 'dark')
+    await expect(button(appearance, 'Switch to light mode')).toBeVisible()
+    await accessible(page)
+    await button(appearance, 'Switch to light mode').click()
+    await page.reload()
+    await expect(option).toBeChecked()
+    await expect(root).toHaveCSS('background-color', pale)
+    await expect(root).toHaveCSS('accent-color', deep)
+    await expect(root).toHaveCSS('color-scheme', 'light')
+    await expect(button(appearance, 'Switch to dark mode')).toBeVisible()
+    await page.setViewportSize({ width: 320, height: 740 })
+    await fits(page)
+    await accessible(page)
+    await button(appearance, 'Switch to dark mode').click()
+    await expect(root).toHaveCSS('background-color', deep)
+    await expect(root).toHaveCSS('accent-color', pale)
+    await page.setViewportSize({ width: 1280, height: 800 })
+  }
   await original.check()
+  await expect(root).toHaveCSS('background-color', 'rgb(245, 249, 255)')
+  await expect(root).toHaveCSS('accent-color', 'rgb(19, 79, 195)')
+  await button(appearance, 'Switch to dark mode').click()
+  await expect(root).toHaveCSS('background-color', 'rgb(7, 15, 32)')
   await expect(root).toHaveCSS('accent-color', 'rgb(132, 201, 255)')
 })
 

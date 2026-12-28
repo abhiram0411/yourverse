@@ -1,0 +1,32 @@
+name: Reversed palettes and full app regression
+on:
+  push:
+    branches: [feature/reverse-palettes]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit
+      - run: npx --no-install playwright install chromium
+      - run: node --test scripts/test-providers.mjs
+      - name: Check both colour roles and accessibility first
+        run: npx --no-install playwright test tests/e2e/redesign.e2e.ts -g "non-blue colour roles"
+        env:
+          VYRA_DB: memory://
+      - run: npm run check
+        env:
+          VYRA_DB: memory://
+

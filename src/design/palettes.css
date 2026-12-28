@@ -28,32 +28,49 @@
   --deep: #272727;
   --pale: #ededed;
 }
-:root[data-palette='monochrome'][data-theme='dark']:not([data-palette='blue']) {
+:root[data-palette='monochrome'][data-theme='light']:not([data-palette='blue']) {
   --surface: #1d1d1d;
 }
 :root[data-palette='monochrome'] .orb-art {
   filter: grayscale(1);
 }
 
+/* Keep the Ocean & Ice roles intact. For the other pairs, the saved first
+   mode now uses the deep colour as the background and the pale colour as
+   the accent. The second mode reverses them. Native form controls follow
+   the rendered contrast, not the historical preference value. */
 :root[data-palette]:not([data-palette='blue']) {
+  color-scheme: dark;
   --ink: color-mix(in srgb, var(--deep) 43%, black);
-  --bg: color-mix(in srgb, var(--pale) 70%, white);
-  --surface: color-mix(in srgb, var(--pale) 24%, white);
-  --text: var(--ink);
-  --accent: var(--deep);
+  --bg: var(--deep);
+  --surface: color-mix(in srgb, var(--deep) 82%, black);
+  --text: color-mix(in srgb, var(--pale) 75%, white);
+  --accent: var(--pale);
   --poster: var(--deep);
-  --on-accent: var(--surface);
+  --on-accent: var(--ink);
   --focus: var(--accent);
-  --muted: color-mix(in srgb, var(--text) 74%, var(--surface));
-  --control: color-mix(in srgb, var(--text) 59%, var(--surface));
+  --muted: color-mix(in srgb, var(--text) 82%, var(--surface));
+  --control: color-mix(in srgb, var(--text) 68%, var(--surface));
   --border: color-mix(in srgb, var(--text) 21%, var(--surface));
   --tint: color-mix(in srgb, var(--accent) 12%, var(--bg));
   --elevated: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --success: #7deacb;
+  --warning: #ffb983;
+  --danger: #ff96a6;
+  --shadow: 0 3px 14px rgba(0, 0, 0, 0.09);
   &[data-theme='dark'] {
-    --bg: var(--ink);
-    --surface: color-mix(in srgb, var(--deep) 58%, #0e0c11);
-    --text: color-mix(in srgb, var(--pale) 75%, white);
-    --accent: var(--pale);
+    color-scheme: light;
+    --bg: var(--pale);
+    --surface: color-mix(in srgb, var(--pale) 24%, white);
+    --text: var(--ink);
+    --accent: var(--deep);
+    --on-accent: var(--surface);
+    --muted: color-mix(in srgb, var(--text) 74%, var(--surface));
+    --control: color-mix(in srgb, var(--text) 59%, var(--surface));
+    --success: #056354;
+    --warning: #994100;
+    --danger: #b21b2a;
+    --shadow: 0 3px 10px rgba(18, 16, 40, 0.025), 0 1px 2px rgba(18, 16, 40, 0.022);
   }
   .landing {
     --demo: var(--ink);

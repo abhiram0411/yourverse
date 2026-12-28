@@ -71,7 +71,8 @@ function App() {
       appearance('palette', value)
       setPalette(value)
     },
-    dark,
+    // The non-blue palettes reverse the two saved colour roles.
+    dark: palette === 'blue' ? dark : !dark,
     reduced: effective === 'reduced',
     toggleTheme: () => {
       appearance('theme', dark ? 'light' : 'dark')
