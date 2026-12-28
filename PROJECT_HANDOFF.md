@@ -1,6 +1,10 @@
 # YourVerse project handoff
 
-## Current release · 28 December 2026
+## Active release · reversed colour palettes · 28 December 2026
+
+[YourVerse](https://yourverse-workspace.pages.dev/) serves [9334710a](https://github.com/abhiram0411/yourverse/commit/9334710ac11a108396a1a4a6e000d9e0a73a60ae) from production Pages deployment `3bbac59f-cdb5-4662-ae2e-9a70fbbefd9c` (previous verified deployment `8bd8f7b5-8f8a-4b1a-9a07-9662438b2870`). Six non-blue palettes exchange the exact deep/pale background and accent roles; Ocean & Ice remains unchanged. Native control scheme and toggle labels follow the visible colors. Stored palette identifiers, sign-in, account Edge Function, storage and enrollment are unchanged. [Full checks](https://github.com/abhiram0411/yourverse/actions/runs/52280187752), [hosted build](https://github.com/abhiram0411/yourverse/actions/runs/52280187763), and [live verification](https://github.com/abhiram0411/yourverse/actions/runs/52281210385) passed. All earlier release entries below are historical. Promotion remains deferred.
+
+## Prior privacy/startup release · 28 December 2026
 
 The active [YourVerse homepage](https://yourverse-workspace.pages.dev/) serves [application commit `19cf48a4`](https://github.com/abhiram0411/yourverse/commit/19cf48a41f2746d701118955fcad1e05747c5df3) in Cloudflare Pages production deployment `8bd8f7b5-8f8a-4b1a-9a07-9662438b2870` (production branch label `main`). Previous good deployment `0e388280-33cb-4d19-b0ae-6c692b004870`. Account Edge Function version 2 has the verified owner-folder cleanup. Registration remains closed and storage unchanged. The full release gate (44 unit, 70 browser tests), hosted simulation, all 74 asset digests and live routes passed. See [current privacy/startup review](docs/privacy-startup-review.md). Promotion remains deferred. Earlier deployment notes below are historical.
 
