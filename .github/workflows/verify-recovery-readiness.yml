@@ -1,0 +1,25 @@
+name: Rehearse YourVerse backup and recovery
+on:
+  push:
+    branches: [checks/recovery-readiness]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.repository == 'abhiram0411/yourverse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 09370e6691e2b0783ef791150362faff9d7e3c93
+          persist-credentials: false
+      - name: Verify selected release source
+        run: |
+          test "$(git rev-parse HEAD)" = 09370e6691e2b0783ef791150362faff9d7e3c93
+          printf 'Migration files: '
+          find supabase/migrations -name '*.sql' | wc -l
+      - name: Pull official PostgreSQL recovery image
+        run: docker pull postgres:17-alpine
+      - name: Encrypted recovery rehearsal with network-disabled containers
+        run: bash scripts/drill-recovery.sh
