@@ -1,5 +1,6 @@
 import type { Entry, Session } from './model'
 import type { AuthAction } from './contract'
+import { anonymousHomepage } from './hosted-session'
 export const browserOption = import.meta.env.VITE_BROWSER_OPTION === 'true'
 export const browserSession = 'vyra-device-open'
 function hasLocalSession() {
@@ -24,7 +25,20 @@ const hostedLogin =
 export const emailEnabled = hostedLogin && import.meta.env.VITE_ENABLE_EMAIL === 'true'
 export const googleEnabled = hostedLogin && import.meta.env.VITE_ENABLE_GOOGLE === 'true'
 export const appleEnabled = hostedLogin && import.meta.env.VITE_ENABLE_APPLE === 'true'
-const hosted = () => import('./hosted')
+let hostedStarted = false
+const hosted = () => {
+  hostedStarted = true
+  return import('./hosted')
+}
+function skipHostedRead() {
+  if (hostedStarted) return false
+  try {
+    return anonymousHomepage(import.meta.env.VITE_SUPABASE_URL, location, localStorage)
+  } catch {
+    // Storage can be disabled entirely. Let the SDK manage that case.
+    return false
+  }
+}
 export async function requestEmailLink(email: string) {
   if (!emailEnabled) throw Error('Email sign-in is unavailable.')
   await (await hosted()).requestEmailLink(email)
@@ -43,7 +57,13 @@ async function request<T>(body?: object): Promise<T> {
   return data
 }
 export const read = async (): Promise<Session> =>
-  device ? (await storage()).read() : local ? request() : (await hosted()).read()
+  device
+    ? (await storage()).read()
+    : local
+      ? request()
+      : skipHostedRead()
+        ? { user: null }
+        : (await hosted()).read()
 export async function auth(action: AuthAction, email?: string, password?: string) {
   if (device) return (await storage()).openDevice()
   if (action === 'browser' && browserOption) {

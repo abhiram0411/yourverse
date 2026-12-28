@@ -77,24 +77,45 @@ export async function onRequest({ request, env }: { request: Request; env: Envir
       error,
     } = await admin.auth.getUser(token)
     if (error || !user) return reply(401)
-    const deleting = input.data.action === 'delete'
-    if (deleting && !recentOAuth(token)) return reply(403)
+    if (input.data.action === 'delete') {
+      if (!recentOAuth(token)) return reply(403)
+      // A removed media reservation can outlive a failed Storage deletion.
+      // Enumerate the verified owner's actual folder, not only reservations.
+      const photos = admin.storage.from('photos')
+      for (let batch = 0; batch <= 10; batch++) {
+        const files = await photos.list(user.id, {
+          limit: 100,
+          offset: 0,
+          sortBy: { column: 'name', order: 'asc' },
+        })
+        if (files.error || !files.data) return reply(503)
+        if (!files.data.length) {
+          if ((await admin.auth.admin.deleteUser(user.id)).error) return reply(503)
+          return reply(204)
+        }
+        // Never recurse, follow nested folders, or use client-selected owners.
+        // Bound retries; a later confirmed attempt can resume partial cleanup.
+        if (
+          batch === 10 ||
+          files.data.some((file) => !file.id || !/^[a-f0-9]{64}$/.test(file.name))
+        )
+          return reply(503)
+        const result = await photos.remove(files.data.map((file) => user.id + '/' + file.name))
+        if (result.error) return reply(503)
+      }
+      return reply(503)
+    }
     const files = await admin.from('media').select('hash').eq('user_id', user.id).limit(100)
     if (files.error) return reply(503)
-    const requested = input.data.action === 'discard' ? input.data.hashes : null
-    const hashes = files.data
-      .map((r: { hash: string }) => r.hash)
-      .filter((h) => !requested || requested.includes(h))
-    if (!deleting && hashes.length) {
+    const requested = input.data.hashes
+    const hashes = files.data.map((r: { hash: string }) => r.hash).filter((h) => requested.includes(h))
+    if (hashes.length) {
       // Remove the reservation first. FK constraints reject a photo still in use.
       const result = await admin.from('media').delete().eq('user_id', user.id).in('hash', hashes)
       if (result.error) return reply(409)
+      const removed = await admin.storage.from('photos').remove(hashes.map((h) => user.id + '/' + h))
+      if (removed.error) return reply(503)
     }
-    if (hashes.length) {
-      const result = await admin.storage.from('photos').remove(hashes.map((h) => user.id + '/' + h))
-      if (result.error) return reply(503)
-    }
-    if (deleting && (await admin.auth.admin.deleteUser(user.id)).error) return reply(503)
     return reply(204)
   } catch {
     return reply(503)

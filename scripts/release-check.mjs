@@ -209,6 +209,7 @@ try {
     assert(files.includes('/offline.html'))
     assert(files.every((f) => !f.includes('/api/') && !f.startsWith('/app') && !f.includes('/auth/')))
     assert(scripts.every((f) => !f.includes('OrbScene') && !f.includes('tesseract')))
+    if (process.env.VITE_SUPABASE_URL) assert(scripts.every((f) => !f.includes('/hosted-')))
     const total = scripts.reduce((n, s) => n + gzipSync(readFileSync('dist' + s)).length, 0)
     const scene = gzipSync(
       readFileSync('dist/assets/' + readdirSync('dist/assets').find((f) => f.startsWith('OrbScene'))),

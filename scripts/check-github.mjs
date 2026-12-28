@@ -154,6 +154,8 @@ try {
   })
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
   await page.goto(origin)
+  await button('Get started').waitFor()
+  assert(!await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /\/assets\/hosted-/.test(new URL(r.name).pathname))), 'Anonymous homepage must not load the hosted SDK')
   await button('Get started').click()
   const signup = page.getByRole('dialog', { name: 'Create your workspace' })
   const linked = [
@@ -227,6 +229,10 @@ try {
   await button('Continue with GitHub').click()
   await button('Sign out').waitFor()
   assert(verified && read)
+  read = false
+  await page.goto(origin)
+  await button('Sign out').waitFor()
+  assert(read, 'Existing hosted sessions must still reopen from the homepage')
   await button('Profile settings').click()
   const downloads = []
   page.on('download', (file) => downloads.push(file))
