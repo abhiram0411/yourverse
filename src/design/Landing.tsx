@@ -181,7 +181,7 @@ function Guide({ start }: { start: () => void }) {
             </p>
           </details>
         </div>
-        <div>
+        <div className="planning-guides">
           <h3>Planning guides</h3>
           <ul>
             <li><a href="/weekly-planner">Weekly planning guide</a></li>
