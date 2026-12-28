@@ -74,10 +74,19 @@ if (publicSite) {
   const image = landing + 'design/share-card.jpg'
   assert.equal(website.image, image)
   assert.equal(website.mainEntity['@type'], 'WebApplication')
+  assert.equal(website.mainEntity.url, landing)
+  assert(website.mainEntity.featureList.includes('Browser-only workspace without an account'))
+  assert(website.mainEntity.featureList.includes('Workspace export'))
+  assert(!website.mainEntity.aggregateRating && !website.mainEntity.review)
+  const robots = readFileSync('dist/robots.txt', 'utf8')
+  assert.deepEqual([...robots.matchAll(/^User-agent: (.+)$/gm)].map((entry) => entry[1]), ['*'])
+  assert.deepEqual([...robots.matchAll(/^Disallow: (.+)$/gm)].map((entry) => entry[1]), ['/app', '/api/'])
+  assert(!/name="robots" content="[^"]*noindex/i.test(html))
   assert(html.includes('href="/weekly-planner"'))
   const guide = readFileSync('dist/weekly-planner.html', 'utf8')
   assert.match(guide, /<h1>How to plan your week/)
   assert(guide.includes('rel="canonical" href="https://yourverse-workspace.pages.dev/weekly-planner"'))
+  assert(guide.includes('A reusable weekly planning checklist'))
   const titles = new Set()
   for (const slug of slugs) {
     const content = readFileSync('dist/' + slug + '.html', 'utf8')
@@ -96,11 +105,10 @@ if (publicSite) {
       assert(value('property="og:'))
       assert.equal(value('name="twitter:'), value('property="og:'))
     }
-    if (slug !== 'weekly-planner') {
-      const schema = JSON.parse(content.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
-      assert.equal(schema.url, target)
-      assert.equal(schema.breadcrumb.itemListElement[1].item, target)
-    }
+    assert(!/name="robots" content="[^"]*noindex/i.test(content))
+    const schema = JSON.parse(content.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+    assert.equal(schema.url, target)
+    assert.equal(schema.breadcrumb.itemListElement[1].item, target)
   }
   assert(html.includes('name="robots" content="max-image-preview:large"'))
   assert(html.includes('name="twitter:card" content="summary_large_image"'))

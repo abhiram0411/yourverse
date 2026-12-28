@@ -320,7 +320,7 @@ export function Landing(props: LandingProps) {
               <Orb reduced={reduced} quiet={quiet} />
               <div className="hero-copy">
                 <h2>Your day, in one place.</h2>
-                <p>A daily planner for tasks, calendar events and notes.</p>
+                <p>A daily planner app for tasks, calendar events and notes.</p>
                 <div className="callouts">
                   <button className="primary" onClick={() => open('signup')}>
                     Get started <ArrowRight size={18} aria-hidden="true" />
