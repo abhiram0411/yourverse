@@ -1,8 +1,12 @@
 # YourVerse project handoff
 
-## Active release · image description · 28 December 2026
+## Active release · initial homepage HTML · 28 December 2026
 
-[YourVerse](https://yourverse-workspace.pages.dev/) serves [3186ff4e](https://github.com/abhiram0411/yourverse/commit/3186ff4edf6ebf900b976d7171ebfec4f405317d) from Cloudflare Pages production deployment `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full release gate and hosted build passed. See [search and traffic monitoring](docs/search-analytics-check.md) for Cloudflare traffic, verified Google/Bing observations, the additional diagnostic test outcome and the separately tested initial HTML candidate. Promotion remains deferred; storage and enrollment unchanged.
+Production commit `ee209784802f95bfc1d5e491dc7a0c83ced8cda6`, deployment `20136ac9-f186-4d07-8f0d-b139f96d1a91`; rollback `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full checks, hosted build and live verification passed. See [public SEO verification](docs/search-analytics-check.md). Existing app and data behavior unchanged.
+
+## Prior release · image description · 28 December 2026
+
+[YourVerse](https://yourverse-workspace.pages.dev/) serves [3186ff4e](https://github.com/abhiram0411/yourverse/commit/3186ff4edf6ebf900b976d7171ebfec4f405317d) from Cloudflare Pages production deployment `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full release gate and hosted build passed. See [search and traffic monitoring](docs/search-analytics-check.md) for public release verification. Promotion remains deferred; storage and enrollment unchanged.
 
 ## Prior release · reversed colour palettes · 28 December 2026
 
