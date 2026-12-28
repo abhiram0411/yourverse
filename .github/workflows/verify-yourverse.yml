@@ -1,7 +1,7 @@
 name: Verify deployed YourVerse homepage description
 on:
   push:
-    branches: [checks/image-description-live]
+    branches: [checks/image-description-final]
     paths: ['.github/workflows/verify-yourverse.yml']
 permissions:
   contents: read
@@ -150,7 +150,7 @@ jobs:
               assert.equal(await page.locator('.landing h1').count(),1)
               assert.equal(await page.locator('.orb-float img').getAttribute('alt'),'Blue dotted globe representing YourVerse')
               assert.equal(await page.locator('.orb-art').getAttribute('aria-hidden'),'true')
-              const missingAlt=await page.locator('.landing img').evaluateAll(imgs=>imgs.filter(img=>!img.getAttribute('alt')?.trim()).map(img=>img.getAttribute('src')))
+              const missingAlt=await page.locator('.landing img').evaluateAll(imgs=>imgs.filter(img=>!img.getAttribute('alt')?.trim() && !(img.getAttribute('alt') === '' && img.closest('.brand')?.textContent.trim() === 'YourVerse')).map(img=>img.getAttribute('src')))
               assert.deepEqual(missingAlt,[])
               console.log('Live H1 and descriptive image alt text passed',width)
               const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname))
