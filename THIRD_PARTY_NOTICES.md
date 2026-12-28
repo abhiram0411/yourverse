@@ -22,3 +22,7 @@ The landing page uses a locally hosted Latin subset of Fraunces Italic, copyrigh
 ## Food reference values
 
 Food nutrition data from [TempoLife](https://tempolife.app), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [source CSV](https://github.com/tempolife-app/tempo-food-db/blob/main/data/tempolife-foods.csv) attributes the underlying data to USDA FoodData Central SR Legacy. The app selects common foods with the five required values, removes duplicate titles and presents kcal, protein, carbohydrates, fat and fibre per 100 g.
+
+## Sign-in provider marks
+
+The Google G is the [official sign-in branding asset](https://developers.google.com/identity/branding-guidelines). The GitHub mark comes from [GitHub Octicons](https://github.com/primer/octicons), [MIT license](public/design/octicons-license.txt). These marks identify the available authentication providers, not an affiliation or endorsement. They are locally served and do not add a provider SDK.

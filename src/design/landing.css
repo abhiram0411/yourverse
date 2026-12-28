@@ -1011,3 +1011,42 @@
     font-size: 0.94rem;
   }
 }
+
+/* Provider icons sit alongside the real button labels, not instead of them. */
+.auth-panel .auth-provider {
+  display: grid;
+  grid-template-columns: 20px 1fr 20px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px;
+  text-align: center;
+}
+.auth-panel .auth-provider > :is(img, svg) {
+  display: block;
+  place-self: center;
+  object-fit: contain;
+}
+.auth-panel .auth-provider > span {
+  grid-column: 2;
+}
+.auth-panel .auth-provider.auth-brand {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.auth-panel .auth-provider.auth-google {
+  font-family: 'Google Sans', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.auth-panel .auth-provider.auth-brand:not(:disabled):hover {
+  background: #f2f2f2;
+  color: #1f1f1f;
+  border-color: #555;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Mail, Monitor, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { MotionConfig } from 'motion/react'
 import { pageLabel, type LandingProps, type Page } from '../contract'
@@ -208,8 +208,9 @@ function EmailSignIn({ busy, pending }: { busy: boolean; pending: (value: boolea
   const [step, setStep] = useState<'closed' | 'form' | 'sent' | 'failed'>('closed')
   if (step === 'closed')
     return (
-      <button disabled={busy} onClick={() => setStep('form')}>
-        Continue with email
+      <button className="auth-provider" disabled={busy} onClick={() => setStep('form')}>
+        <Mail size={20} aria-hidden="true" />
+        <span>Continue with email</span>
       </button>
     )
   if (step === 'sent')
@@ -434,13 +435,15 @@ export function Landing(props: LandingProps) {
               ) : (
                 <div className="stack">
                   {github && (
-                    <button className="primary" disabled={busy} onClick={() => void onAuth('github')}>
-                      Continue with GitHub
+                    <button className="auth-provider auth-brand" disabled={busy} onClick={() => void onAuth('github')}>
+                      <img src="/design/github-mark.svg" width={20} height={20} alt="" aria-hidden="true" />
+                      <span>Continue with GitHub</span>
                     </button>
                   )}
                   {login && googleEnabled && (
-                    <button disabled={busy} onClick={() => void onAuth('google')}>
-                      Continue with Google
+                    <button className="auth-provider auth-brand auth-google" disabled={busy} onClick={() => void onAuth('google')}>
+                      <img src="/design/google-g.png" width={18} height={18} alt="" aria-hidden="true" />
+                      <span>Continue with Google</span>
                     </button>
                   )}
                   {login && appleEnabled && (
@@ -467,8 +470,9 @@ export function Landing(props: LandingProps) {
                         Keep your entries on this device instead. Anyone using this browser profile can
                         access them. Browser entries stay separate from your cloud account.
                       </small>
-                      <button disabled={busy} onClick={() => void onAuth('browser')}>
-                        Use this browser
+                      <button className="auth-provider" disabled={busy} onClick={() => void onAuth('browser')}>
+                        <Monitor size={20} aria-hidden="true" />
+                        <span>Use this browser</span>
                       </button>
                     </>
                   )}

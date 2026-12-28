@@ -168,6 +168,21 @@ try {
   assert.equal(await signup.getByRole('link', { name: 'Privacy' }).getAttribute('href'), '/privacy.html')
   await page.keyboard.press('Escape')
   await button('Sign in').click()
+  // Local marks must render without altering the accessible sign-in names or OAuth flow.
+  for (const [label, src] of [
+    ['Continue with GitHub', '/design/github-mark.svg'],
+    ...(process.env.VITE_ENABLE_GOOGLE === 'true' ? [['Continue with Google', '/design/google-g.png']] : []),
+  ]) {
+    const mark = button(label).locator('img')
+    assert.equal(await mark.getAttribute('src'), src)
+    assert.equal(await mark.getAttribute('alt'), '')
+    assert.equal(await mark.getAttribute('aria-hidden'), 'true')
+    await mark.evaluate(async (img) => { await img.decode() })
+    assert(await mark.isVisible())
+  }
+  if (process.env.VITE_ENABLE_EMAIL === 'true')
+    assert(await button('Continue with email').locator('svg[aria-hidden="true"]').isVisible())
+  assert(await button('Use this browser').locator('svg[aria-hidden="true"]').isVisible())
   for (const [provider, label] of linked) {
     if (process.env['VITE_ENABLE_' + provider.toUpperCase()] !== 'true') {
       assert.equal(await button(label).count(), 0)
