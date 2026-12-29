@@ -1,6 +1,12 @@
 # Release and recovery runbook
 
-## Current deployment · YourVerse
+## Current deployment · YourVerse · 29 December 2026
+
+Cloudflare Pages confirms [YourVerse](https://yourverse-workspace.pages.dev/) serves [17fc7e1b](https://github.com/abhiram0411/yourverse/commit/17fc7e1b21f032092397cc0ff8a6aaac46056058) from `feature/email-turnstile`, successful production deployment `f8d2c56d-4699-4a76-990c-bb557d563d79` (28 December 16:44 UTC). Production label: `main`. The [full gate](https://github.com/abhiram0411/yourverse/actions/runs/52338717502) and [live verification](https://github.com/abhiram0411/yourverse/actions/runs/52339806379) report success. This resumption verified deployment metadata and CI status, not a new login or test run.
+
+The previous deployment (`5e8efc67-b78f-4b3d-8eb3-330ff4e94fe0`) used the earlier Turnstile key; it is not a verified safe rollback target with the current CAPTCHA secret. Before any authorized rollback, verify the matched widget and backend secret, deployed CSP, private route headers and existing-member authentication. Never disable CAPTCHA or public enrollment restrictions to restore access. Keep the current origin, private Storage, Supabase project, closed signup, and Google/GitHub/existing-member email support. Apple is deferred. The next development branch is `feature/resume-2026-12-29`; no deployment occurred during its initial documentation update.
+
+## Earlier share and SEO deployment · YourVerse
 
 The active [YourVerse homepage](https://yourverse-workspace.pages.dev/) serves [eb9d85dd](https://github.com/abhiram0411/yourverse/commit/eb9d85ddbbb96ee57926cb7d7d57611f8194352c) from feature/share-seo, Pages deployment 8e5bf067-2d87-473a-b0cb-15c20699b054. The production branch label is main. This release builds on the Cloudflare-confirmed globe and palette version 48c887f6. The last known working deployment before this work was ed8aac10-8286-4f80-80bd-ee957ab192e6. Avoid f1ed19d5-a764-4566-a15f-4b47bc809fe9 because its index.html rewrite redirected workspace URLs to the root.
 
