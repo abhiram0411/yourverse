@@ -1,6 +1,14 @@
 # YourVerse project handoff
 
-## Active release · initial homepage HTML · 28 December 2026
+## Active release · email verification · confirmed 29 December 2026
+
+[YourVerse](https://yourverse-workspace.pages.dev/) serves [17fc7e1b](https://github.com/abhiram0411/yourverse/commit/17fc7e1b21f032092397cc0ff8a6aaac46056058) from `feature/email-turnstile`. Cloudflare Pages confirms production deployment `f8d2c56d-4699-4a76-990c-bb557d563d79` (28 December, 16:44 UTC, successful, production label `main`). The GitHub [email verification](https://github.com/abhiram0411/yourverse/actions/runs/52338717489), [full gate](https://github.com/abhiram0411/yourverse/actions/runs/52338717502) and [deployed replacement-key verification](https://github.com/abhiram0411/yourverse/actions/runs/52339806379) workflows all report success. These are existing CI results; no new tests, live sign-in or email delivery were performed in the 29 December resumption check.
+
+The immediately preceding deployment `5e8efc67-b78f-4b3d-8eb3-330ff4e94fe0` used the earlier CAPTCHA configuration. Do not blindly roll back to it: verify that the frontend site key and server-side CAPTCHA secret still correspond before any authorized rollback. Preserve the existing private beta: GitHub, Google and existing-member email sign-in; Apple deferred; no public signup. Email links intentionally use `shouldCreateUser: false`. If an address is not enrolled, use its existing registered identity or obtain explicit owner approval for enrollment; do not disable CAPTCHA or create an account to bypass admission.
+
+Continue from the current production source on `feature/resume-2026-12-29`. The local archive from 27 December is older and must not overwrite it. The next security work is to verify the current API inventory and endpoint-specific resource controls (including managed authentication limits, application/account rate limits, quotas, logging, and recovery) against the owner's updated development requirements, with scope and evidence recorded. Do not treat a checklist as proof of protection. Preserve working design, data, and existing integrations; stop before any production configuration, deployment or registration change without approval.
+
+## Prior release · initial homepage HTML · 28 December 2026
 
 Production commit `ee209784802f95bfc1d5e491dc7a0c83ced8cda6`, deployment `20136ac9-f186-4d07-8f0d-b139f96d1a91`; rollback `4be8b143-9f07-4cc6-95bc-3ec2a5033db9`. Full checks, hosted build and live verification passed. See [public SEO verification](docs/search-analytics-check.md). Existing app and data behavior unchanged.
 
