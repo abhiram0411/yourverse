@@ -1,22 +1,16 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { image } from '../api'
+import { photoQuery } from './photo'
 import { available, matches, type Entry } from '../model'
 import type { Context } from '../workspace'
-import { DepthCard } from './Primitives'
 import './stage.css'
 
 function Garment({ item }: { item: Entry }) {
   const [failed, setFailed] = useState(false)
-  const { data, isError } = useQuery({
-    queryKey: ['photo', item.photo],
-    queryFn: ({ signal }) => image(item.photo!, signal),
-    enabled: !!item.photo,
-    staleTime: Infinity,
-  })
+  const { data, isError } = useQuery(photoQuery(item))
   return (
     <figure>
-      {data?.startsWith('data:image/webp;base64,') && !failed ? (
+      {data?.startsWith('data:image/png;base64,') && !failed ? (
         <img src={data} alt={item.title} onError={() => setFailed(true)} />
       ) : (
         <span>
@@ -59,7 +53,7 @@ export function WardrobeStage({
       ids.every((id) => r.pieces?.includes(id)),
   )
   return (
-    <DepthCard className="stack wardrobe-stage">
+    <section className="card stack wardrobe-stage">
       <div className="flat-lay" data-count={chosen.length}>
         {chosen.map((item) => (
           <Garment item={item} key={item.id + item.photo} />
@@ -110,6 +104,6 @@ export function WardrobeStage({
           {saved ? 'Outfit saved' : 'Save outfit'}
         </button>
       </div>
-    </DepthCard>
+    </section>
   )
 }

@@ -1,4 +1,6 @@
-import { pageLabel, palettes, type Palette } from '../contract'
+import { photoQuery } from '../design/photo'
+import { Feedback } from './Feedback'
+import { pageLabel } from '../contract'
 import { MealSearch, ExpenseBar, Trends } from './Insights'
 import { Cart, MemoryTools, memoryType } from './LibraryTools'
 import { ExerciseLibrary, ExerciseLink, RoutineSummary } from './Routines'
@@ -17,7 +19,7 @@ import { RestTimer, CategoryTotals } from './SessionTools'
 import { Inspector } from '../design/Inspector'
 import { MonthAgenda, ProgressRing } from '../design/Diary'
 import { icons } from '../design/Primitives'
-import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Check, Ellipsis, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Context } from '../workspace'
@@ -40,7 +42,6 @@ import {
   type Entry,
 } from '../model'
 import { searchText } from './search'
-const GarmentView = lazy(() => import('../design/GarmentView'))
 const descriptions = {
   Inbox: 'Keep the thought, link or screenshot until you decide where it belongs.',
   Planner: '',
@@ -59,13 +60,18 @@ const descriptions = {
 function Photos({ rows }: { rows: Entry[] }) {
   const withPhoto = rows.filter((r) => r.photo)
   const results = useQueries({
-    queries: withPhoto.map((r) => ({
-      queryKey: ['photo', r.photo],
-      queryFn: () => image(r.photo!),
-      staleTime: Infinity,
-    })),
+    queries: withPhoto.map(photoQuery),
   })
   const photos = results.flatMap((q, i) => (q.data ? [{ src: q.data, title: withPhoto[i].title }] : []))
+  if (photos.length && rows.some((row) => row.garment)) {
+    return (
+      <div className="garment-photos">
+        {photos.map(({ src, title }, i) => (
+          <img key={i} src={src} alt={title} />
+        ))}
+      </div>
+    )
+  }
   return photos.length ? (
     <PhotoStack photos={photos} />
   ) : results.some((q) => q.isError) ? (
@@ -75,6 +81,7 @@ function Photos({ rows }: { rows: Entry[] }) {
 function Settings({ ctx }: { ctx: Context }) {
   const { session, profile, rows, open } = ctx
   const [msg, tell] = useState('')
+  const [logoutError, setLogoutError] = useState('')
   const [exporting, setExporting] = useState(false)
   const activeExport = useRef<AbortController | null>(null)
   useEffect(() => () => activeExport.current?.abort(), [])
@@ -117,6 +124,13 @@ function Settings({ ctx }: { ctx: Context }) {
           {profile.zone} · {profile.currency} · {profile.units}
         </p>
         <button onClick={() => ctx.edit(profile)}>Edit profile</button>
+        <button
+          disabled={ctx.busy}
+          onClick={() => ctx.logout().catch((error) => setLogoutError(error.message))}
+        >
+          {device ? 'Close workspace' : 'Sign out'}
+        </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
         <ToolButton ctx={ctx} name="Reminders" />
       </section>
       <section className="card stack">
@@ -124,23 +138,6 @@ function Settings({ ctx }: { ctx: Context }) {
         <div className="between">
           {ctx.look.dark ? 'Dark' : 'Light'} theme <ThemeSwitch {...ctx.look} />
         </div>
-        <fieldset>
-          <legend>Colour palette</legend>
-          <div className="palette-options">
-            {(Object.keys(palettes) as Palette[]).map((id) => (
-              <label key={id}>
-                <input
-                  type="radio"
-                  name="palette"
-                  checked={ctx.look.palette === id}
-                  onChange={() => ctx.look.setPalette(id)}
-                />
-                <span data-palette={id} aria-hidden="true" />
-                {palettes[id]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <label>
           Motion style
           <select
@@ -190,6 +187,7 @@ function Settings({ ctx }: { ctx: Context }) {
           {device ? 'Clear browser data' : 'Delete account'}
         </button>
       </section>
+      <Feedback />
     </div>
   )
 }
@@ -439,14 +437,11 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
   const { rows, edit, write, open, today, toggle } = ctx
   const { kind } = r
   const [showDetail, inspect] = useState(false)
-  const [model, showModel] = useState(false)
   const canOpen =
     !!r.photo || ['shows', 'captures', 'inventory', 'discoveries', 'wishes', 'notes'].includes(kind)
   const { data: photo, isError: photoError } = useQuery({
-    queryKey: ['photo', r.photo],
-    enabled: (showDetail || model) && !!r.photo,
-    queryFn: ({ signal }) => image(r.photo!, signal),
-    staleTime: Infinity,
+    ...photoQuery(r),
+    enabled: showDetail && !!r.photo,
   })
   const [checking, check] = useState<number>()
   async function toggleCheck(index: number) {
@@ -541,18 +536,7 @@ function Card({ r, ctx, day }: { r: Entry; ctx: Context; day: string }) {
       {(['captures', 'wishes', 'discoveries'].includes(kind) || r.garment) && (
         <SavedTime row={r} zone={ctx.profile.zone} />
       )}
-      {r.garment && r.photo && (
-        <button aria-pressed={model} onClick={() => showModel(!model)}>
-          {model ? 'Show photo' : 'View in 3D'}
-        </button>
-      )}
-      {model && photo && r.garment ? (
-        <Suspense fallback={<small>Preparing 3D view…</small>}>
-          <GarmentView src={photo} name={r.title} reduced={ctx.look.reduced} />
-        </Suspense>
-      ) : (
-        (r.photo || pieces) && <Photos rows={pieces || [r]} />
-      )}
+      {(r.photo || pieces) && <Photos rows={pieces || [r]} />}
       {pieces && <p>{pieces.map((p) => p.title).join(' · ')}</p>}
       {r.reason && <p className="reason">{r.reason}</p>}
       {r.notes &&

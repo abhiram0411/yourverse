@@ -4,7 +4,6 @@
   grid-template-rows: 184px;
   gap: 8px;
   padding: 12px;
-  perspective: 1100px;
   background: linear-gradient(135deg, var(--tint), var(--elevated));
   border-radius: 16px;
 }
@@ -28,7 +27,6 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 6px 5px #0b0d1730);
 }
 .wardrobe-stage figure span {
   text-align: center;
@@ -48,23 +46,4 @@
 }
 .wardrobe-stage .stage-actions button {
   flex: 1 1 auto;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:is([data-motion='balanced'], [data-motion='cinematic']) .wardrobe-stage figure img {
-    animation: garment-place 0.25s ease-out;
-    transform: translateZ(14px) rotate(-3deg);
-    transition: transform 0.2s ease;
-  }
-  :root:is([data-motion='balanced'], [data-motion='cinematic']) .wardrobe-stage figure:nth-child(2) img {
-    transform: translateZ(8px) rotate(3deg);
-  }
-  :root:is([data-motion='balanced'], [data-motion='cinematic']) .wardrobe-stage figure:hover img {
-    transform: translateZ(32px) rotate(0deg);
-  }
-}
-@keyframes garment-place {
-  from {
-    opacity: 0.65;
-    transform: translateY(-6px) scale(1.04);
-  }
 }

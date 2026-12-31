@@ -292,6 +292,11 @@ test('wardrobe photos and garment details share one owned item', async ({ worksp
   await save(dialog)
   await page.reload()
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.garment-photos img').first()).toHaveAttribute(
+    'src',
+    /^data:image\/png;base64,/,
+  )
+  await expect(button(page, 'View in 3D')).toHaveCount(0)
   expect(await records(page, 'inventory')).toMatchObject([
     { title, garment: 'Top', photo: expect.stringMatching(/^[a-f0-9]{64}$/) },
   ])

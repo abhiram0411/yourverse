@@ -1,7 +1,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { loadEnv } from 'vite'
-const { VITE_SUPABASE_URL, VITE_SITE_URL, VITE_TURNSTILE_SITE_KEY } = loadEnv('production', process.cwd())
+const { VITE_SUPABASE_URL, VITE_SITE_URL } = loadEnv('production', process.cwd())
 const origin = (value) => {
   if (!value) return ''
   const u = new URL(value)
@@ -38,13 +38,16 @@ writeFileSync(
     ';\n' +
     readFileSync('scripts/sw.js', 'utf8'),
 )
-const turnstile = VITE_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : ''
-const turnstileFrame = turnstile ? '; frame-src' + turnstile : ''
+const turnstile = ' https://challenges.cloudflare.com'
+const turnstileFrame = '; frame-src' + turnstile
 const headers = [
   '/*',
-  "  Content-Security-Policy: default-src 'self'; connect-src 'self' data: " +
+  "  Content-Security-Policy: default-src 'self'; connect-src 'self' https://yourverse-feedback.abhiramdasari-0411.workers.dev data: " +
     db +
-    "; script-src 'self' 'wasm-unsafe-eval'" + turnstile + turnstileFrame + "; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+    "; script-src 'self' 'wasm-unsafe-eval'" +
+    turnstile +
+    turnstileFrame +
+    "; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: no-referrer',
   '  X-Frame-Options: DENY',

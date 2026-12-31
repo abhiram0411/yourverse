@@ -38,7 +38,7 @@ test('landing and registration reflow across desktop, tablet and narrow phone', 
   await expect(open).toBeFocused()
 })
 
-test('the logo and both palettes carry through sign-in into the workspace', async ({ page }) => {
+test('the ice landing switches to monochrome after sign-in and returns on logout', async ({ page }) => {
   const user = account()
   const logo = '.brand img[src="/icon.svg"]'
   const palette = (selector: string) =>
@@ -64,9 +64,9 @@ test('the logo and both palettes carry through sign-in into the workspace', asyn
     await page.keyboard.press('Escape')
     await authenticate(page, user, theme === 'light')
     await expect(page.locator('.sidebar ' + logo)).toBeVisible()
-    expect(await palette('.workspace')).toEqual(expected)
+    expect((await palette('.workspace'))[0]).toBe(theme === 'light' ? '#f4f4f4' : '#121212')
     await openModule(page, 'Calendar')
-    expect(await palette('.workspace')).toEqual(expected)
+    expect((await palette('.workspace'))[0]).toBe(theme === 'light' ? '#f4f4f4' : '#121212')
     await button(page, 'Sign out').click()
     await expect(page.locator('.landing')).toBeVisible()
   }

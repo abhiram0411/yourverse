@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 
 type Widget = {
-  render: (element: HTMLElement, options: {
-    sitekey: string
-    action: string
-    size: 'compact'
-    theme: 'auto'
-    callback: (token: string) => void
-    'expired-callback': () => void
-    'error-callback': () => void
-    'timeout-callback': () => void
-    'unsupported-callback': () => void
-    'response-field': false
-  }) => string
+  render: (
+    element: HTMLElement,
+    options: {
+      sitekey: string
+      action: string
+      size: 'compact'
+      theme: 'auto'
+      callback: (token: string) => void
+      'expired-callback': () => void
+      'error-callback': () => void
+      'timeout-callback': () => void
+      'unsupported-callback': () => void
+      'response-field': false
+    },
+  ) => string
   remove: (id: string) => void
 }
 
@@ -47,7 +50,13 @@ function loadWidget() {
   return loading
 }
 
-export function EmailVerification({ sitekey, onToken, busy }: {
+export function EmailVerification({
+  sitekey,
+  onToken,
+  busy,
+  action = 'email_login',
+}: {
+  action?: 'email_login' | 'feedback'
   sitekey: string
   onToken: (token: string) => void
   busy: boolean
@@ -69,41 +78,55 @@ export function EmailVerification({ sitekey, onToken, busy }: {
         setFailed(true)
       }
     }
-    void loadWidget().then((loaded) => {
-      if (!active || !container.current) return
-      widget = loaded
-      id = widget.render(container.current, {
-        sitekey, action: 'email_login', size: 'compact', theme: 'auto',
-        'response-field': false,
-        callback: (token) => {
-          if (active) {
-            onToken(token)
-            setFailed(false)
-          }
-        },
-        'expired-callback': invalid,
-        'error-callback': fail,
-        'timeout-callback': fail,
-        'unsupported-callback': fail,
+    void loadWidget()
+      .then((loaded) => {
+        if (!active || !container.current) return
+        widget = loaded
+        id = widget.render(container.current, {
+          sitekey,
+          action,
+          size: 'compact',
+          theme: 'auto',
+          'response-field': false,
+          callback: (token) => {
+            if (active) {
+              onToken(token)
+              setFailed(false)
+            }
+          },
+          'expired-callback': invalid,
+          'error-callback': fail,
+          'timeout-callback': fail,
+          'unsupported-callback': fail,
+        })
       })
-    }).catch(fail)
+      .catch(fail)
     return () => {
       active = false
       if (id !== undefined) widget?.remove(id)
     }
-  }, [sitekey, onToken, attempt])
+  }, [sitekey, onToken, attempt, action])
 
   return (
     <div className="email-verification">
       <div ref={container} aria-label="Human verification" />
       {failed && (
         <>
-          <p role="alert" className="error">Verification unavailable. Try again or use Google or GitHub.</p>
-          <button type="button" disabled={busy} onClick={() => {
-            onToken('')
-            setFailed(false)
-            setAttempt((value) => value + 1)
-          }}>Retry verification</button>
+          <p role="alert" className="error">
+            Verification unavailable.{' '}
+            {action === 'feedback' ? 'Please retry.' : 'Try again or use Google or GitHub.'}
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              onToken('')
+              setFailed(false)
+              setAttempt((value) => value + 1)
+            }}
+          >
+            Retry verification
+          </button>
         </>
       )}
     </div>

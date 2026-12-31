@@ -74,7 +74,10 @@ export function Inspector({
   const [open, setOpen] = useState(true)
   const [failed, fail] = useState(false)
   const trigger = useRef<HTMLElement | null>(null)
-  const image = !failed && photo?.startsWith('data:image/webp;base64,') ? photo : undefined
+  const image =
+    !failed && photo?.startsWith(entry.garment ? 'data:image/png;base64,' : 'data:image/webp;base64,')
+      ? photo
+      : undefined
   // Measure before the opening animation. Keep all text at its native size
   // while the clipping rectangle travels from the selected card and back.
   const measure = useCallback(

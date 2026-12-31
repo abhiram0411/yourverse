@@ -18,11 +18,9 @@ function ownsScroll(target: EventTarget | null) {
 export function useElasticEdges(motion: string) {
   useEffect(() => {
     if (motion !== 'balanced' && motion !== 'cinematic') return
-    // WebKit already supplies a viewport-wide elastic return on touch devices.
-    const nativeBounce = CSS.supports('-webkit-touch-callout', 'none')
+    if (matchMedia('(any-pointer: coarse)').matches) return
     const root = document.documentElement
     let animation: Animation | undefined
-    let finger: Touch | undefined
     let lastWheel = -Infinity
     let rebounded = false
 
@@ -63,36 +61,9 @@ export function useElasticEdges(motion: string) {
       lastWheel = now
     }
 
-    function start(event: TouchEvent) {
-      finger = event.touches.length === 1 ? event.touches[0] : undefined
-    }
-
-    function move(event: TouchEvent) {
-      if (!finger || event.touches.length !== 1) return
-      const touch = event.touches[0]
-      const delta = finger.clientY - touch.clientY
-      if (Math.abs(delta) < 10) return
-      if (
-        Math.abs(delta) <= Math.abs(finger.clientX - touch.clientX) ||
-        rebound(event.target, delta * 3)
-      )
-        finger = undefined
-      else finger = touch
-    }
-
-    function end() {
-      finger = undefined
-    }
-
     const controller = new AbortController()
     const options = { passive: true, signal: controller.signal }
     window.addEventListener('wheel', wheel, options)
-    if (!nativeBounce) {
-      window.addEventListener('touchstart', start, options)
-      window.addEventListener('touchmove', move, options)
-      window.addEventListener('touchend', end, options)
-      window.addEventListener('touchcancel', end, options)
-    }
     return () => {
       controller.abort()
       animation?.cancel()

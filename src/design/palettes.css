@@ -1,84 +1,33 @@
-/* The picker and the interface share the same pair of colours. */
-[data-palette='blue'] {
-  --deep: #134fc3;
-  --pale: #daeaff;
-}
-[data-palette='burgundy'] {
-  --deep: #790d2b;
-  --pale: #fff4dd;
-}
-[data-palette='pine'] {
-  --deep: #124c38;
-  --pale: #f5efdc;
-}
-[data-palette='plum'] {
-  --deep: #512257;
-  --pale: #f4eaff;
-}
-[data-palette='espresso'] {
-  --deep: #542b1a;
-  --pale: #ffdf9e;
-}
-[data-palette='teal'] {
-  --deep: #00545c;
-  --pale: #e5faf6;
-}
+:root[data-palette='monochrome'] {
+  --bg: #f4f4f4;
+  --surface: #ffffff;
+  --elevated: #ededed;
+  --text: #171717;
+  --muted: #585858;
+  --accent: #222222;
+  --on-accent: #ffffff;
+  --tint: #e9e9e9;
+  --border: #d6d6d6;
+  --control: #737373;
+  --poster: #181818;
+  --focus: var(--text);
+  --success: var(--text);
+  --warning: var(--text);
+  --danger: var(--text);
+  --shadow: 0 2px 5px #00000008;
 
-[data-palette='monochrome'] {
-  --deep: #272727;
-  --pale: #ededed;
-}
-:root[data-palette='monochrome'][data-theme='light']:not([data-palette='blue']) {
-  --surface: #1d1d1d;
-}
-:root[data-palette='monochrome'] .orb-art {
-  filter: grayscale(1);
-}
-
-/* Keep the Ocean & Ice roles intact. For the other pairs, the saved first
-   mode now uses the deep colour as the background and the pale colour as
-   the accent. The second mode reverses them. Native form controls follow
-   the rendered contrast, not the historical preference value. */
-:root[data-palette]:not([data-palette='blue']) {
-  color-scheme: dark;
-  --ink: color-mix(in srgb, var(--deep) 43%, black);
-  --bg: var(--deep);
-  --surface: color-mix(in srgb, var(--deep) 82%, black);
-  --text: color-mix(in srgb, var(--pale) 75%, white);
-  --accent: var(--pale);
-  --poster: var(--deep);
-  --on-accent: var(--ink);
-  --focus: var(--accent);
-  --muted: color-mix(in srgb, var(--text) 82%, var(--surface));
-  --control: color-mix(in srgb, var(--text) 68%, var(--surface));
-  --border: color-mix(in srgb, var(--text) 21%, var(--surface));
-  --tint: color-mix(in srgb, var(--accent) 12%, var(--bg));
-  --elevated: color-mix(in srgb, var(--text) 7%, var(--surface));
-  --success: #7deacb;
-  --warning: #ffb983;
-  --danger: #ff96a6;
-  --shadow: 0 3px 14px rgba(0, 0, 0, 0.09);
   &[data-theme='dark'] {
-    color-scheme: light;
-    --bg: var(--pale);
-    --surface: color-mix(in srgb, var(--pale) 24%, white);
-    --text: var(--ink);
-    --accent: var(--deep);
-    --on-accent: var(--surface);
-    --muted: color-mix(in srgb, var(--text) 74%, var(--surface));
-    --control: color-mix(in srgb, var(--text) 59%, var(--surface));
-    --success: #056354;
-    --warning: #994100;
-    --danger: #b21b2a;
-    --shadow: 0 3px 10px rgba(18, 16, 40, 0.025), 0 1px 2px rgba(18, 16, 40, 0.022);
-  }
-  .landing {
-    --demo: var(--ink);
-    --ice: var(--pale);
-    --azure: var(--deep);
-  }
-  .landing .hero::before {
-    background: radial-gradient(ellipse at 50% 42%, var(--tint), var(--bg) 75%);
+    --bg: #121212;
+    --surface: #1d1d1d;
+    --elevated: #292929;
+    --text: #f5f5f5;
+    --muted: #bdbdbd;
+    --accent: #ededed;
+    --on-accent: #121212;
+    --tint: #303030;
+    --border: #414141;
+    --control: #929292;
+    --poster: #090909;
   }
   .tone-track {
     background: linear-gradient(115deg, var(--accent), var(--muted));
@@ -87,34 +36,7 @@
     background: var(--on-accent);
     color: var(--accent);
   }
-}
-.palette-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
-  gap: 10px;
-}
-.palette-options label {
-  padding: 9px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  font-size: 0.81rem;
-  line-height: 1.25;
-}
-.palette-options label:has(:checked) {
-  background: var(--tint);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.palette-options label:hover {
-  border-color: var(--accent);
-}
-.palette-options span {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  height: 30px;
-  border-radius: 6px;
-  background: linear-gradient(112deg, var(--deep) 54%, var(--pale) 54.5%);
-  box-shadow: inset 0 0 0 1px #0001;
+  .brand img {
+    filter: grayscale(1);
+  }
 }

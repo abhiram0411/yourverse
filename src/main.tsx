@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, useEffect } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, useNavigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -7,7 +7,7 @@ import { layoutKey } from './design/layout'
 import { useElasticEdges } from './design/elastic'
 import { Landing } from './design'
 import { Modal } from './modal'
-import { palettes, type Palette, type LandingProps } from './contract'
+import type { LandingProps } from './contract'
 import './ui.css'
 const Workspace = lazy(() => import('./workspace'))
 const query = new QueryClient({
@@ -15,7 +15,6 @@ const query = new QueryClient({
 })
 const media = matchMedia('(prefers-reduced-motion: reduce)')
 const root = document.documentElement
-if (!Object.hasOwn(palettes, root.dataset.palette ?? '')) root.dataset.palette = 'blue'
 const callback =
   api.browserOption &&
   !api.device &&
@@ -27,7 +26,6 @@ function App() {
   const [returning, setReturning] = useState(callback)
   const channel = useRef<BroadcastChannel | null>(null)
   const [dark, theme] = useState(root.dataset.theme === 'dark')
-  const [palette, setPalette] = useState(root.dataset.palette as Palette)
   const [preference, motion] = useState(root.dataset.preference ?? 'balanced')
   const [os, system] = useState(media.matches)
   const [error, report] = useState('')
@@ -49,7 +47,7 @@ function App() {
       tab.close()
     }
   }, [])
-  function appearance(key: 'motion' | 'theme' | 'palette', value: string) {
+  function appearance(key: 'motion' | 'theme', value: string) {
     root.dataset[key] = value
     try {
       localStorage.setItem('vyra-' + key, value)
@@ -59,20 +57,16 @@ function App() {
   }
   const effective = os ? 'reduced' : preference
   useElasticEdges(effective)
-  useEffect(() => {
+  const inWorkspace = Boolean(data?.user)
+  useLayoutEffect(() => {
+    root.dataset.palette = inWorkspace ? 'monochrome' : 'blue'
     root.dataset.motion = effective
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
-  }, [effective, dark, palette])
+  }, [effective, dark, inWorkspace])
   const look = {
-    palette,
-    setPalette: (value: Palette) => {
-      appearance('palette', value)
-      setPalette(value)
-    },
-    // The non-blue palettes reverse the two saved colour roles.
-    dark: palette === 'blue' ? dark : !dark,
+    dark,
     reduced: effective === 'reduced',
     toggleTheme: () => {
       appearance('theme', dark ? 'light' : 'dark')
