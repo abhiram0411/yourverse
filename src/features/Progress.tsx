@@ -1,3 +1,4 @@
+import { ActivityChart } from '../design/ActivityChart'
 import { useState } from 'react'
 import { pageLabel, type Page } from '../contract'
 import { displayDate, modules, scheduled, shift, type Entry } from '../model'
@@ -46,12 +47,9 @@ function activityWeek(page: Page, rows: Entry[], profile: Entry, end: string) {
 export function Progress({ ctx, day }: { ctx: Context; day: string }) {
   const { page, rows, profile } = ctx
   const [offset, setOffset] = useState(0)
-  const [index, inspect] = useState<number>()
   const points = activityWeek(page, rows, profile, shift(day, offset))
   const total = points.reduce((sum, p) => sum + p.value, 0)
-  const peak = Math.max(1, ...points.map((p) => p.value))
   const caption = displayDate(points[0].day) + ' – ' + displayDate(points[6].day)
-  const active = index == null ? null : points[index]
   const graph = (
     <div className="activity-body">
       <div className="between">
@@ -66,7 +64,6 @@ export function Progress({ ctx, day }: { ctx: Context; day: string }) {
             aria-label="Previous seven days"
             onClick={() => {
               setOffset(offset - 7)
-              inspect(undefined)
             }}
           >
             ←
@@ -76,37 +73,14 @@ export function Progress({ ctx, day }: { ctx: Context; day: string }) {
             disabled={offset === 0}
             onClick={() => {
               setOffset(offset + 7)
-              inspect(undefined)
             }}
           >
             →
           </button>
         </div>
       </div>
-      <div className="activity-bars">
-        {points.map(({ day: date, value }, i) => (
-          <button
-            key={date}
-            aria-pressed={i === index}
-            aria-label={displayDate(date) + ' · ' + value}
-            onClick={() => inspect(i)}
-            onFocus={() => inspect(i)}
-            onPointerEnter={() => inspect(i)}
-          >
-            <span className="activity-track">
-              <span style={{ height: (100 * value) / peak + '%' }} />
-            </span>
-            {displayDate(date)}
-          </button>
-        ))}
-      </div>
-      <small aria-live="polite">
-        {active
-          ? displayDate(active.day) + ' · ' + active.value
-          : total
-            ? 'Select a day for its count.'
-            : 'No activity in this period.'}
-      </small>
+      <ActivityChart points={points} />
+      {!total && <small>No activity in this period.</small>}
     </div>
   )
   return (

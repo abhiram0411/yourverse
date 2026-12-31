@@ -189,6 +189,7 @@ export default function Workspace(props: Props) {
     today,
     now.getTime(),
     time,
+    profile.zone,
   )
   const older = layout.rediscover
     ? rows

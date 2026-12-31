@@ -1,6 +1,9 @@
+import { ActivityChart } from './ActivityChart'
 import { useEffect, useState } from 'react'
 import {
   ChevronUp,
+  Trophy,
+  Zap,
   ChevronDown,
   Pin,
   Eye,
@@ -106,7 +109,7 @@ export function Shell(props: ShellProps) {
             <span>Capture</span>
           </button>
           <nav aria-label="Workspace">{links}</nav>
-          {signOut}
+          {page !== 'Settings' && signOut}
         </aside>
         <div className="app-body">
           <header className="app-top">
@@ -175,7 +178,6 @@ export function Shell(props: ShellProps) {
                   </Dialog.Close>
                 </div>
                 <div className="module-links">{links}</div>
-                {signOut}
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
@@ -363,6 +365,11 @@ export function Home(props: HomeProps) {
     ['Nutrition', 'meals', 'Meals logged'],
   ] as const
   const activeLanes = lanes.filter(([p]) => enabled.includes(p) && !hidden.includes(p))
+  const [metric, setMetric] = useState<string>('tasks')
+  const lane = activeLanes.find(([, key]) => key === metric) ?? activeLanes[0]
+  const current = props.week[props.week.length - 1]
+  const score = activeLanes.reduce((sum, [, key]) => sum + current[key], 0)
+  const [quest, showQuest] = useState(false)
   const shortcuts = [
     ['Notes', 'New note'],
     ['Fitness', 'Log workout'],
@@ -425,12 +432,38 @@ export function Home(props: HomeProps) {
                   </p>
                 )}
               </div>
+              {lane && (
+                <button className="daily-quest" aria-expanded={quest} onClick={() => showQuest(!quest)}>
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle cx="50" cy="50" r="43" />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="43"
+                      pathLength="3"
+                      strokeDasharray={Math.min(score, 3) + ' 3'}
+                    />
+                  </svg>
+                  <span key={score}>
+                    {score >= 3 ? <Trophy /> : <Zap />}
+                    {Math.min(3, score)}/3
+                  </span>
+                  <small>{score >= 3 ? 'Goal met' : 'Daily goal'}</small>
+                </button>
+              )}
               <button
                 className="primary"
                 onClick={next?.open ?? (planner ? () => add('Planner') : capture)}
               >
                 {next?.action ?? (planner ? 'Create a task' : 'New capture')}
               </button>
+              {quest && lane && (
+                <div className="quest-details">
+                  <strong>Complete any three today</strong>
+                  <p>{activeLanes.map(([, key, label]) => label + ' ' + current[key]).join(' · ')}</p>
+                  <small>Each counts once. Your goal resets tomorrow.</small>
+                </div>
+              )}
             </section>
           )}
           <div className="bento">
@@ -504,30 +537,22 @@ export function Home(props: HomeProps) {
                   <h2>Your week</h2>
                   <small className="muted">Last 7 days</small>
                 </div>
-                {activeLanes.map(([page, key, label]) => {
-                  const total = props.week.reduce((sum, entry) => sum + entry[key], 0)
-                  const peak = Math.max(1, ...props.week.map((entry) => entry[key]))
-                  return (
-                    <button className="activity-track" key={page} onClick={() => go(page)}>
-                      <span>{label}</span>
-                      {total > 0 && (
-                        <svg aria-hidden="true" viewBox="0 0 84 28">
-                          {props.week.map((entry, i) => (
-                            <rect
-                              key={entry.day}
-                              x={i * 12}
-                              y={28 - (28 * entry[key]) / peak}
-                              width="8"
-                              height={(28 * entry[key]) / peak}
-                              rx="1.5"
-                            />
-                          ))}
-                        </svg>
-                      )}
-                      <strong>{total}</strong>
+                <div className="metrics" role="group" aria-label="Weekly activity">
+                  {activeLanes.map(([page, key, label]) => (
+                    <button key={key} aria-pressed={lane[1] === key} onClick={() => setMetric(key)}>
+                      <strong>{props.week.reduce((sum, entry) => sum + entry[key], 0)}</strong>
+                      {pageLabel(page)}
+                      <span className="sr-only">{label}</span>
                     </button>
-                  )
-                })}
+                  ))}
+                </div>
+                <ActivityChart
+                  key={lane[1]}
+                  points={props.week.map((day) => ({ day: day.day, value: day[lane[1]] }))}
+                />
+                <button className="ghost weekly-link" onClick={() => go(lane[0])}>
+                  {lane[2]} ↗
+                </button>
                 <details>
                   <summary>Daily breakdown</summary>
                   <table>

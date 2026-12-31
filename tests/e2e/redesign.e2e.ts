@@ -1,56 +1,25 @@
 import { expect } from '@playwright/test'
 import { accessible, add, button, fits, openModule, records, save, signup, test } from './helpers'
 
-test('non-blue colour roles reverse and persist, while Ocean & Ice stays unchanged', async ({
+test('the workspace ignores legacy colours and keeps monochrome across modes', async ({
   workspace: page,
 }) => {
-  test.setTimeout(120000)
+  await page.evaluate(() => localStorage.setItem('vyra-palette', 'burgundy'))
   await openModule(page, 'Settings')
-  const picker = page.getByRole('group', { name: 'Colour palette' })
-  const original = picker.getByRole('radio', { name: 'Ocean & Ice' })
+  await page.reload()
+  await expect(page.getByRole('group', { name: 'Colour palette' })).toHaveCount(0)
   const root = page.locator('html')
-  const appearance = page.locator('section').filter({ has: picker })
-  const pairs = [
-    ['Burgundy & Ivory', 'rgb(121, 13, 43)', 'rgb(255, 244, 221)'],
-    ['Pine & Linen', 'rgb(18, 76, 56)', 'rgb(245, 239, 220)'],
-    ['Plum & Lilac', 'rgb(81, 34, 87)', 'rgb(244, 234, 255)'],
-    ['Espresso & Honey', 'rgb(84, 43, 26)', 'rgb(255, 223, 158)'],
-    ['Teal & Pearl', 'rgb(0, 84, 92)', 'rgb(229, 250, 246)'],
-    ['Monochrome', 'rgb(39, 39, 39)', 'rgb(237, 237, 237)'],
-  ] as const
-  await expect(original).toBeChecked()
-  await expect(root).toHaveCSS('background-color', 'rgb(245, 249, 255)')
-  await expect(root).toHaveCSS('accent-color', 'rgb(19, 79, 195)')
-  await original.press('ArrowRight')
-  for (const [name, deep, pale] of pairs) {
-    const option = picker.getByRole('radio', { name })
-    await option.check()
-    await expect(root).toHaveCSS('background-color', deep)
-    await expect(root).toHaveCSS('accent-color', pale)
-    await expect(root).toHaveCSS('color-scheme', 'dark')
-    await expect(button(appearance, 'Switch to light mode')).toBeVisible()
-    await accessible(page)
-    await button(appearance, 'Switch to light mode').click()
-    await page.reload()
-    await expect(option).toBeChecked()
-    await expect(root).toHaveCSS('background-color', pale)
-    await expect(root).toHaveCSS('accent-color', deep)
-    await expect(root).toHaveCSS('color-scheme', 'light')
-    await expect(button(appearance, 'Switch to dark mode')).toBeVisible()
-    await page.setViewportSize({ width: 320, height: 740 })
-    await fits(page)
-    await accessible(page)
-    await button(appearance, 'Switch to dark mode').click()
-    await expect(root).toHaveCSS('background-color', deep)
-    await expect(root).toHaveCSS('accent-color', pale)
-    await page.setViewportSize({ width: 1280, height: 800 })
-  }
-  await original.check()
-  await expect(root).toHaveCSS('background-color', 'rgb(245, 249, 255)')
-  await expect(root).toHaveCSS('accent-color', 'rgb(19, 79, 195)')
+  await expect(root).toHaveAttribute('data-palette', 'monochrome')
+  await expect(root).toHaveCSS('background-color', 'rgb(244, 244, 244)')
+  const appearance = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Appearance' }) })
+    .last()
   await button(appearance, 'Switch to dark mode').click()
-  await expect(root).toHaveCSS('background-color', 'rgb(7, 15, 32)')
-  await expect(root).toHaveCSS('accent-color', 'rgb(132, 201, 255)')
+  await page.reload()
+  await expect(root).toHaveCSS('background-color', 'rgb(18, 18, 18)')
+  await expect(root).toHaveCSS('accent-color', 'rgb(237, 237, 237)')
+  await accessible(page)
 })
 
 test('motion style survives reload and respects system changes without losing the choice', async ({
@@ -237,4 +206,99 @@ test('Wardrobe swap saves the chosen available garments and leaves inventory int
   expect(saved).toHaveLength(1)
   expect(saved[0].pieces).toContain(other)
   expect(await records(page, 'inventory')).toEqual(before)
+})
+
+test('daily goal and weekly activity use saved data and selectable days', async ({
+  workspace: page,
+}) => {
+  const goal = page.getByRole('button', { name: /Daily goal/ })
+  await goal.click()
+  await expect(page.getByText('Complete any three today')).toBeVisible()
+  const week = page.locator('.week-log')
+  const workouts = week.getByRole('group').getByRole('button', { name: /Workouts finished/ })
+  await workouts.click()
+  await expect(workouts).toHaveAttribute('aria-pressed', 'true')
+  const days = week.locator('.activity-bars button')
+  await expect(days).toHaveCount(7)
+  await days.first().click()
+  await expect(days.first()).toHaveAttribute('aria-pressed', 'true')
+  await fits(page)
+  await openModule(page, 'Tasks')
+  await page.getByLabel('New task', { exact: true }).fill('Collect groceries')
+  await page.getByLabel('New task', { exact: true }).press('Enter')
+  await button(page, 'Complete task').click()
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Home' }).click()
+  await expect(goal).toContainText('1/3')
+})
+
+test.describe('mobile settings', () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 750 },
+    reducedMotion: 'no-preference',
+  })
+  test('native swipe after closing Modules and sign out from Settings', async ({ workspace: page }) => {
+    await button(page, 'Modules').tap()
+    const drawer = page.getByRole('dialog')
+    await expect(button(drawer, 'Sign out')).toHaveCount(0)
+    await button(drawer, 'Settings').tap()
+    await expect(drawer).toBeHidden()
+    await expect(button(page, 'Sign out')).toBeVisible()
+    const session = await page.context().newCDPSession(page)
+    const swipe = async (start: number, distance: number) => {
+      for (let step = 0; step <= 10; step++) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: step === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: 165, y: start + (step * distance) / 10 }],
+        })
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+      }
+      // Pause the simulated finger at the end to avoid inertial scrolling.
+      await page.waitForTimeout(180)
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    await swipe(550, -300)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(80)
+    await fits(page)
+    await swipe(105, 500)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await button(page, 'Sign out').tap()
+    await expect(page.locator('.landing')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'blue')
+  })
+})
+
+test('feedback keeps an unsent draft and confirms only a saved message', async ({ workspace: page }) => {
+  await page.route('https://challenges.cloudflare.com/turnstile/**', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: "window.turnstile = {render: (el, options) => {options.callback(options.action);return 'local'}, remove:()=>{}}",
+    }),
+  )
+  const submissions: Record<string, string>[] = []
+  await page.route(
+    'https://yourverse-feedback.abhiramdasari-0411.workers.dev/feedback',
+    async (route) => {
+      if (route.request().method() === 'POST') submissions.push(route.request().postDataJSON())
+      await route.fulfill({
+        status: submissions.length === 1 ? 429 : 202,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      })
+    },
+  )
+  await openModule(page, 'Settings')
+  const field = page.getByLabel('What could we improve?')
+  const submit = button(page, 'Send feedback')
+  await expect(submit).toBeDisabled()
+  await field.fill('Please add a reminder.')
+  await submit.click()
+  await expect(page.getByText(/limit has been reached/)).toBeVisible()
+  await expect(field).toHaveValue('Please add a reminder.')
+  await submit.click()
+  await expect(page.getByText(/feedback is in the YourVerse inbox/)).toBeVisible()
+  await expect(field).toHaveValue('')
+  expect(submissions).toEqual(
+    [0, 1].map(() => ({ id: submissions[0].id, message: 'Please add a reminder.', token: 'feedback' })),
+  )
 })

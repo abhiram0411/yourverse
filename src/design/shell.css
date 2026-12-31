@@ -259,8 +259,7 @@
 .day-side section h2 {
   padding-block: 6px;
 }
-.day-actions button,
-.day-side .activity-track {
+.day-actions button {
   display: flex;
   width: 100%;
   background: transparent;
@@ -281,18 +280,6 @@
 .day-actions button svg:last-child {
   margin-inline-start: auto;
   color: var(--muted);
-}
-.day-side .activity-track span {
-  margin-inline-end: auto;
-}
-.activity-track svg {
-  width: 22%;
-  max-width: 90px;
-  fill: var(--accent);
-}
-.activity-track strong {
-  min-width: 2ch;
-  text-align: end;
 }
 .week-log summary {
   min-height: 44px;
@@ -409,25 +396,137 @@
     font-size: 0.875rem;
   }
 }
-/* Repeat the particle motif at the edge of the next action. */
 .dashboard .next-item {
   position: relative;
-  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
+  color: white;
+  background: radial-gradient(ellipse at 95% 4%, #3b3b3b, transparent 72%), var(--poster);
+  border-radius: 22px;
   overflow: hidden;
-  color: var(--poster-text);
-  background: linear-gradient(115deg, var(--poster), color-mix(in srgb, var(--poster), #06132c 63%));
-  min-height: 162px;
+  isolation: isolate;
 }
-.dashboard .next-item::after {
+.dashboard .next-item::before {
   content: '';
   position: absolute;
-  inset: -30% -9% -30% auto;
-  width: 57%;
+  inset: 0;
   z-index: -1;
-  pointer-events: none;
-  background: url('/design/living-orb-640.webp') no-repeat right center / auto 136%;
-  mask-image: linear-gradient(to right, transparent, black 80%);
-  transform: perspective(650px) rotateY(-18deg) rotateZ(17deg);
+  background: radial-gradient(#ffffff40 0.85px, transparent 1px) 0 0 / 12px 12px;
+  mask-image: linear-gradient(100deg, transparent 30%, black);
+}
+.dashboard .next-item .primary {
+  grid-column: 1;
+}
+.dashboard button.daily-quest {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  position: relative;
+  width: clamp(100px, 12vw, 156px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #161616;
+  color: white;
+  border: 1px solid #ffffff33;
+  padding: 0;
+}
+.daily-quest svg:not(.lucide) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #414141;
+  stroke-width: 4;
+}
+.daily-quest circle + circle {
+  stroke: white;
+  stroke-linecap: round;
+}
+.daily-quest span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: clamp(1.1rem, 2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.daily-quest small {
+  color: #eee;
+  font-size: 0.72rem;
+}
+.quest-details {
+  grid-column: 1 / -1;
+  border-top: 1px solid #ffffff42;
+  padding-top: 14px;
+}
+.week-log,
+.dashboard .bento .summary:has(> .card, > .day-reading),
+.day-actions {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.dashboard .bento .summary:has(> .card, > .day-reading) {
+  margin-top: 12px;
+}
+.dashboard .summary :is(.card, .day-reading) {
+  padding-block: 0;
+}
+.dashboard .day-side {
+  gap: 14px;
+}
+.day-actions button:last-child {
+  border-bottom: 0;
+}
+.week-log {
+  order: -1;
+}
+.metrics {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 16px;
+}
+.metrics button {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 2px;
+  font-size: 0.75rem;
+  border-color: transparent;
+  background: var(--bg);
+}
+.metrics strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard .day-side .metrics button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.weekly-link {
+  font-size: 0.85rem;
+  padding-inline: 0;
+}
+@media (max-width: 480px) {
+  .dashboard .next-item {
+    gap: 12px 8px;
+    padding: 16px;
+  }
+  .dashboard .next-item .primary {
+    grid-column: 1 / -1;
+  }
+  .dashboard button.daily-quest {
+    grid-row: 1;
+  }
+  .dashboard .next-item p {
+    font-size: 0.9rem;
+  }
 }
 .dashboard .next-item .next-time,
 .dashboard .next-item .next-time span,
@@ -449,29 +548,23 @@
 .workspace .sidebar nav button[aria-current='page'] svg {
   stroke-width: 2.25;
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:is([data-motion='balanced'], [data-motion='cinematic']) .dashboard .next-item::after {
-    transition: transform var(--motion-travel) var(--motion-across);
-  }
-  html:is([data-motion='balanced'], [data-motion='cinematic']) .dashboard .next-item:hover::after {
-    transform: perspective(650px) translateX(-5%) rotateY(16deg) rotateZ(-7deg) scale(1.16);
-  }
-}
-
-@keyframes week-rise {
-  from {
-    transform: scaleY(0.35);
+@keyframes score-pop {
+  45% {
+    scale: 1.19;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:is([data-motion='balanced'], [data-motion='cinematic']) .activity-track rect {
-    transform-origin: bottom;
-    animation: week-rise var(--motion-travel) var(--motion-exit) both;
-    &:nth-child(n + 3) {
-      animation-delay: 45ms;
+  html:is([data-motion='balanced'], [data-motion='cinematic']) {
+    .daily-quest circle + circle {
+      transition: stroke-dasharray 0.55s ease;
     }
-    &:nth-child(n + 6) {
-      animation-delay: 90ms;
+    .daily-quest span,
+    .dashboard .task[aria-pressed='true'] svg {
+      animation: score-pop 0.42s ease;
+    }
+    .daily-quest:hover,
+    .metrics button:hover {
+      translate: 0 -2px;
     }
   }
 }
