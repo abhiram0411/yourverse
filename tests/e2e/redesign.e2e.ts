@@ -290,6 +290,10 @@ test('feedback keeps an unsent draft and confirms only a saved message', async (
     },
   )
   await openModule(page, 'Settings')
+  await button(page, 'Edit profile').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Display name').fill('Ash')
+  await save(dialog)
   const field = page.getByLabel('What could we improve?')
   const submit = button(page, 'Send feedback')
   await expect(submit).toBeDisabled()
@@ -298,9 +302,14 @@ test('feedback keeps an unsent draft and confirms only a saved message', async (
   await expect(page.getByText(/limit has been reached/)).toBeVisible()
   await expect(field).toHaveValue('Please add a reminder.')
   await submit.click()
-  await expect(page.getByText(/feedback is in the YourVerse inbox/)).toBeVisible()
+  await expect(page.getByText(/feedback was saved/)).toBeVisible()
   await expect(field).toHaveValue('')
   expect(submissions).toEqual(
-    [0, 1].map(() => ({ id: submissions[0].id, message: 'Please add a reminder.', token: 'feedback' })),
+    [0, 1].map(() => ({
+      id: submissions[0].id,
+      displayName: 'Ash',
+      message: 'Please add a reminder.',
+      token: 'feedback',
+    })),
   )
 })

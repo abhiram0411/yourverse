@@ -4,7 +4,7 @@ import { EmailVerification } from '../design/EmailVerification'
 const endpoint = 'https://yourverse-feedback.abhiramdasari-0411.workers.dev/feedback'
 const sitekey = '0x4AAAAAAHLCMrHImC8qhUyd'
 
-export function Feedback() {
+export function Feedback({ displayName }: { displayName: string }) {
   const [draft, setDraft] = useState('')
   const [token, setToken] = useState('')
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
@@ -22,12 +22,12 @@ export function Feedback() {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'omit',
         redirect: 'error',
-        body: JSON.stringify({ id: requestId, message: draft.trim(), token }),
+        body: JSON.stringify({ id: requestId, displayName, message: draft.trim(), token }),
         signal: AbortSignal.timeout(15000),
       })
       if (response.status === 202) {
         setDraft('')
-        setStatus('Thank you. Your feedback is in the YourVerse inbox.')
+        setStatus('Thanks! Your feedback was saved.')
       } else if (response.status === 429) {
         setStatus('The feedback limit has been reached. Please try again later.')
       } else {
@@ -69,8 +69,8 @@ export function Feedback() {
         />
       </label>
       <small>
-        Only your message goes to the owner's inbox and email. Leave out private details. Cloudflare
-        checks for spam.
+        Your message and display name (<strong>{displayName}</strong>) go to the owner's private panel
+        and email. Leave out sensitive details. Cloudflare checks for spam.
       </small>
       {draft.trim() && (
         <EmailVerification

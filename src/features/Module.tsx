@@ -179,7 +179,7 @@ function Settings({ ctx }: { ctx: Context }) {
           {device ? 'Clear browser data' : 'Delete account'}
         </button>
       </section>
-      <Feedback />
+      <Feedback displayName={profile.title.trim() || 'My workspace'} />
       <div className="phone-signout">
         <button
           disabled={ctx.busy}
@@ -400,12 +400,18 @@ function TaskRow({ row, ctx }: { row: Entry; ctx: Context }) {
         <span className={row.done ? 'done' : ''}>{row.title}</span>
         {(due || row.priority === 'High') && (
           <small className="muted">
-            {[due, row.clock?.slice(0, 5), row.priority === 'High' && 'High priority'].filter(Boolean).join(' · ')}
+            {[due, row.clock?.slice(0, 5), row.priority === 'High' && 'High priority']
+              .filter(Boolean)
+              .join(' · ')}
           </small>
         )}
       </button>
-      <button className="icon-btn ghost" aria-label={'Options for ' + row.title}
-        aria-expanded={expanded} onClick={() => show(!expanded)}>
+      <button
+        className="icon-btn ghost"
+        aria-label={'Options for ' + row.title}
+        aria-expanded={expanded}
+        onClick={() => show(!expanded)}
+      >
         <Ellipsis size={20} />
       </button>
       {expanded && (
@@ -414,17 +420,26 @@ function TaskRow({ row, ctx }: { row: Entry; ctx: Context }) {
           <div className="row">
             <RemindButton ctx={ctx} row={row} />
             {!row.done && (
-              <button onClick={() => ctx.write([{
-                ...row,
-                day: shift(row.day && row.day > ctx.today ? row.day : ctx.today, 1),
-                dismissed: false,
-                snooze: undefined,
-              }])}>
+              <button
+                onClick={() =>
+                  ctx.write([
+                    {
+                      ...row,
+                      day: shift(row.day && row.day > ctx.today ? row.day : ctx.today, 1),
+                      dismissed: false,
+                      snooze: undefined,
+                    },
+                  ])
+                }
+              >
                 Postpone 1 day
               </button>
             )}
-            <button className="icon-btn ghost" aria-label={'Delete ' + row.title}
-              onClick={() => ctx.open({ type: 'delete', row })}>
+            <button
+              className="icon-btn ghost"
+              aria-label={'Delete ' + row.title}
+              onClick={() => ctx.open({ type: 'delete', row })}
+            >
               <Trash2 size={17} />
             </button>
           </div>
@@ -779,36 +794,43 @@ export default function Module({ ctx }: { ctx: Context }) {
   const tabs =
     page === 'Notes'
       ? ['All', 'Pinned', 'Recent']
-
-        : page === 'Wardrobe'
-          ? [
-              'All',
-              ...new Set(rows.filter((r) => r.kind === 'inventory' && r.garment).map((r) => r.garment!)),
-              'Outfits',
-            ]
-          : page === 'Entertainment'
-            ? ['All', 'Want to watch', 'Watching', 'Completed', 'Paused', 'Dropped']
-            : page === 'Shopping'
-              ? ['All', 'Cart', 'Purchased']
-              : page === 'Planner'
-                ? ['All', 'Selected day', 'Today', 'Upcoming', 'Completed', 'Checklists']
-                : page === 'Fitness'
-                  ? [
-                      'All',
-                      'Selected day',
-                      'Template',
-                      'Planned',
-                      'Active',
-                      'Completed',
-                      'Modified',
-                      'Skipped',
-                      'Rest',
-                    ]
-                  : page === 'Nutrition'
-                    ? ['All', 'Reusable', 'Planned', 'Consumed']
-                    : page === 'Collections'
-                      ? [...new Set(['All', ...memories.map(memoryType), ...(memories.some(r => mark(r, 'archive')) || tab === 'Archived' ? ['Archived'] : [])])]
-                      : []
+      : page === 'Wardrobe'
+        ? [
+            'All',
+            ...new Set(rows.filter((r) => r.kind === 'inventory' && r.garment).map((r) => r.garment!)),
+            'Outfits',
+          ]
+        : page === 'Entertainment'
+          ? ['All', 'Want to watch', 'Watching', 'Completed', 'Paused', 'Dropped']
+          : page === 'Shopping'
+            ? ['All', 'Cart', 'Purchased']
+            : page === 'Planner'
+              ? ['All', 'Selected day', 'Today', 'Upcoming', 'Completed', 'Checklists']
+              : page === 'Fitness'
+                ? [
+                    'All',
+                    'Selected day',
+                    'Template',
+                    'Planned',
+                    'Active',
+                    'Completed',
+                    'Modified',
+                    'Skipped',
+                    'Rest',
+                  ]
+                : page === 'Nutrition'
+                  ? ['All', 'Reusable', 'Planned', 'Consumed']
+                  : page === 'Collections'
+                    ? [
+                        ...new Set([
+                          'All',
+                          ...memories.map(memoryType),
+                          ...(memories.some((r) => mark(r, 'archive')) || tab === 'Archived'
+                            ? ['Archived']
+                            : []),
+                        ]),
+                      ]
+                    : []
   const visible = (page === 'Collections' ? memories : rows)
     .filter((r) => {
       if (page === 'Collections') return true
@@ -863,15 +885,15 @@ export default function Module({ ctx }: { ctx: Context }) {
       page === 'Planner'
         ? Number(!!a.done) - Number(!!b.done)
         : page === 'Notes' || page === 'Collections'
-        ? (tab === 'Recent' ? 0 : Number(!!b.pinned) - Number(!!a.pinned)) ||
-          (b.updated || '').localeCompare(a.updated || '')
-        : page === 'Fitness'
-          ? Number(b.day === day) - Number(a.day === day) || (b.day || '').localeCompare(a.day || '')
-          : page === 'Finance'
-            ? (b.day ?? '').localeCompare(a.day ?? '')
-            : page === 'Calendar'
-              ? (a.clock || '').localeCompare(b.clock || '')
-              : Number(!!b.pinned) - Number(!!a.pinned),
+          ? (tab === 'Recent' ? 0 : Number(!!b.pinned) - Number(!!a.pinned)) ||
+            (b.updated || '').localeCompare(a.updated || '')
+          : page === 'Fitness'
+            ? Number(b.day === day) - Number(a.day === day) || (b.day || '').localeCompare(a.day || '')
+            : page === 'Finance'
+              ? (b.day ?? '').localeCompare(a.day ?? '')
+              : page === 'Calendar'
+                ? (a.clock || '').localeCompare(b.clock || '')
+                : Number(!!b.pinned) - Number(!!a.pinned),
     )
   const week = (
     <Week
@@ -945,7 +967,7 @@ export default function Module({ ctx }: { ctx: Context }) {
                   return
                 }
                 if (
-                  (await ctx.write([
+                  await ctx.write([
                     blank('tasks', {
                       title,
                       done: false,
@@ -953,7 +975,7 @@ export default function Module({ ctx }: { ctx: Context }) {
                       repeat: 'Never',
                       day: tab === 'Selected day' ? day : tab === 'Today' ? today : undefined,
                     }),
-                  ]))
+                  ])
                 ) {
                   setTask('')
                   if (tab !== 'Today' && tab !== 'Selected day') pick('All')
@@ -977,11 +999,21 @@ export default function Module({ ctx }: { ctx: Context }) {
           {page === 'Planner' && (
             <div className="task-tools">
               <select aria-label="Show tasks" value={tab} onChange={(e) => pick(e.target.value)}>
-                {tabs.map((name) => <option key={name} value={name}>{name === 'All' ? 'All tasks' : name}</option>)}
+                {tabs.map((name) => (
+                  <option key={name} value={name}>
+                    {name === 'All' ? 'All tasks' : name}
+                  </option>
+                ))}
               </select>
               <details className="task-week">
                 <summary>Plan the week</summary>
-                <input type="search" aria-label="Filter Tasks" placeholder="Filter tasks…" value={query} onChange={e=>filter(e.target.value)} />
+                <input
+                  type="search"
+                  aria-label="Filter Tasks"
+                  placeholder="Filter tasks…"
+                  value={query}
+                  onChange={(e) => filter(e.target.value)}
+                />
                 {week}
               </details>
             </div>
@@ -1026,35 +1058,37 @@ export default function Module({ ctx }: { ctx: Context }) {
           {['Nutrition', 'Finance', 'Fitness'].includes(page) && (
             <Trends key={page} ctx={ctx} day={day} />
           )}
-          {page !== 'Planner' && <div className="between">
-            {shelf && (
-              <div className="tabs">
-                <button aria-pressed={rail} onClick={() => setRail(true)}>
-                  Shelf
-                </button>
-                <button aria-pressed={!rail} onClick={() => setRail(false)}>
-                  List
-                </button>
-              </div>
-            )}
-            {!!tabs.length && (
-              <div className="tabs">
-                {tabs.map((t) => (
-                  <button key={t} aria-pressed={tab === t} onClick={() => pick(t)}>
-                    {t === 'Template' ? 'Routines' : t}
+          {page !== 'Planner' && (
+            <div className="between">
+              {shelf && (
+                <div className="tabs">
+                  <button aria-pressed={rail} onClick={() => setRail(true)}>
+                    Shelf
                   </button>
-                ))}
-              </div>
-            )}
-            <input
-              className="filter"
-              type="search"
-              aria-label={'Filter ' + pageLabel(page)}
-              placeholder={'Filter ' + pageLabel(page).toLowerCase() + '…'}
-              value={query}
-              onChange={(e) => filter(e.target.value)}
-            />
-          </div>}
+                  <button aria-pressed={!rail} onClick={() => setRail(false)}>
+                    List
+                  </button>
+                </div>
+              )}
+              {!!tabs.length && (
+                <div className="tabs">
+                  {tabs.map((t) => (
+                    <button key={t} aria-pressed={tab === t} onClick={() => pick(t)}>
+                      {t === 'Template' ? 'Routines' : t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <input
+                className="filter"
+                type="search"
+                aria-label={'Filter ' + pageLabel(page)}
+                placeholder={'Filter ' + pageLabel(page).toLowerCase() + '…'}
+                value={query}
+                onChange={(e) => filter(e.target.value)}
+              />
+            </div>
+          )}
           {visible.length ? (
             <div
               className={
@@ -1067,13 +1101,15 @@ export default function Module({ ctx }: { ctx: Context }) {
                     : 'grid'
               }
             >
-              {visible.slice(0, limit).map((r) => (
-                page === 'Planner' && r.kind === 'tasks' ? (
-                  <TaskRow key={r.id} row={r} ctx={ctx} />
-                ) : (
-                  <Card key={r.kind + r.id} r={r} ctx={ctx} day={day} />
-                )
-              ))}
+              {visible
+                .slice(0, limit)
+                .map((r) =>
+                  page === 'Planner' && r.kind === 'tasks' ? (
+                    <TaskRow key={r.id} row={r} ctx={ctx} />
+                  ) : (
+                    <Card key={r.kind + r.id} r={r} ctx={ctx} day={day} />
+                  ),
+                )}
             </div>
           ) : (
             <div className="empty">

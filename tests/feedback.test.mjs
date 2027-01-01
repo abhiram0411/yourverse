@@ -32,8 +32,8 @@ function setup() {
   const tasks = []
   const context = { waitUntil: (task) => tasks.push(task) }
   const id = crypto.randomUUID()
-  function post(message, from = site) {
-    const body = JSON.stringify({ message, token: 'test', id })
+  function post(message, from = site, displayName) {
+    const body = JSON.stringify({ message, displayName, token: 'test', id })
     return worker.fetch(
       new Request(origin + '/feedback', {
         method: 'POST',
@@ -151,5 +151,56 @@ test('admin requires a signed, current Access assertion for the intended app and
   expect(page.status).toBe(200)
   expect(page.headers.get('Cache-Control')).toContain('no-store')
   expect(await page.text()).toContain('&lt;b&gt;hello&lt;/b&gt;')
+  db.close()
+})
+
+test('profile names travel with each message and render as untrusted text', async () => {
+  const { env, context, db, post, tasks } = setup()
+  const request = new Request(origin + '/admin')
+  const identity = (email, aud = env.AUDIENCE) => ({
+    ...context,
+    access: { aud, getIdentity: async () => ({ email }) },
+  })
+  for (const invalid of [' ', 'a\nb', 'X'.repeat(201), 12]) {
+    expect((await post('Hello', site, invalid)).status).toBe(400)
+  }
+  const displayName = 'Ash <script>'
+  expect((await post('Hello', site, displayName)).status).toBe(202)
+  await Promise.all(tasks)
+  expect(send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      to: env.RECIPIENT,
+      subject: 'YourVerse feedback #1',
+      text: expect.stringContaining('Display name: Ash <script>\n\nHello'),
+    }),
+  )
+  expect(db.prepare('SELECT display_name FROM feedback').get().display_name).toBe(displayName)
+  for (const denied of [identity(env.RECIPIENT), identity(env.ADMIN_EMAIL, 'other'), context]) {
+    const result = await worker.fetch(request, env, denied)
+    expect(result.status).toBe(403)
+    expect(await result.text()).not.toContain('Hello')
+  }
+  const result = await worker.fetch(request, env, identity('ADMIN@example.com'))
+  expect(result.status).toBe(200)
+  const html = await result.text()
+  expect(html).toContain('Ash &lt;script&gt;')
+  expect(html).toContain('Hello')
+  expect(html).not.toContain('<script>')
+  expect((await worker.fetch(new Request(origin + '/admin/'), env, context)).status).toBe(302)
+  db.close()
+})
+
+test('the display name migration preserves previously delivered messages', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec(
+    "CREATE TABLE feedback(id INTEGER, message TEXT, email_id TEXT); INSERT INTO feedback VALUES(1,'Old message','mail-1')",
+  )
+  db.exec(readFileSync('ops/feedback/add-display-name.sql', 'utf8'))
+  expect(db.prepare('SELECT * FROM feedback').get()).toEqual({
+    id: 1,
+    message: 'Old message',
+    email_id: 'mail-1',
+    display_name: null,
+  })
   db.close()
 })
