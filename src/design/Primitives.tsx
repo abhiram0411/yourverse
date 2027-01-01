@@ -7,7 +7,6 @@ import {
   Dumbbell,
   FolderHeart,
   House,
-  Inbox,
   NotebookText,
   Settings,
   Shirt,
@@ -20,7 +19,6 @@ import type { Page } from '../contract'
 
 export const icons: Record<Page, LucideIcon> = {
   Home: House,
-  Inbox,
   Planner: CircleCheckBig,
   Calendar: CalendarDays,
   Notes: NotebookText,

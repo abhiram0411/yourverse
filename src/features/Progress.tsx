@@ -10,7 +10,6 @@ const metrics: Partial<Record<Page, string>> = {
   Planner: 'Tasks done by due date · undated by last update',
   Calendar: 'Scheduled items',
   Notes: 'Notes created',
-  Inbox: 'Captures saved',
   Collections: 'Memories saved',
   Wardrobe: 'Garments and outfits saved',
   Shopping: 'Wishes saved',

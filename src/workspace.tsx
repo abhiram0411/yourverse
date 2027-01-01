@@ -86,8 +86,12 @@ export default function Workspace(props: Props) {
   const cache = useQueryClient()
   const path = useLocation().pathname.split('/')[2]?.toLowerCase()
   const enabled = pages.filter((p) => !profile.hidden?.includes(p))
-  const page = enabled.find((p) => pagePath(p) === (path === 'planner' ? 'tasks' : path)) || 'Home'
+  const destination = path === 'planner' ? 'tasks' : path === 'inbox' ? 'collections' : path
+  const page = enabled.find((p) => pagePath(p) === destination) || 'Home'
   const navigate = useNavigate()
+  useEffect(() => {
+    if (path === 'inbox') navigate('/app/' + pagePath(page), { replace: true })
+  }, [navigate, path, page])
   const go = (p: Page) => {
     navigate('/app/' + pagePath(p))
     window.scrollTo(0, 0)
@@ -325,8 +329,9 @@ export default function Workspace(props: Props) {
             spent={money(net, profile.currency)}
             budget={budget ? money(budget, profile.currency) : ''}
             budgetRatio={budget ? Math.max(0, Math.min(net / budget, 1)) : 0}
-            inbox={rows
-              .filter((r) => r.kind === 'captures' && !mark(r, 'archive'))
+            memories={rows
+              .filter((r) => modules[r.kind] === 'Collections' && !mark(r, 'archive'))
+              .sort((a,b) => (b.updated || '').localeCompare(a.updated || ''))
               .map((r) => ({ ...r, open: () => edit(r) }))}
             agenda={agenda.map((r) => ({
               ...r,

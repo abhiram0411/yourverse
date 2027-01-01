@@ -36,7 +36,4 @@
     background: var(--on-accent);
     color: var(--accent);
   }
-  .brand img {
-    filter: grayscale(1);
-  }
 }

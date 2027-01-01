@@ -7,7 +7,6 @@ test('every workspace section exposes progress, including undated tasks', async 
   await expect(page.getByRole('heading', { name: 'Your week' })).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Workspace' })
   for (const name of [
-    'Inbox',
     'Calendar',
     'Notes',
     'Fitness',

@@ -8,7 +8,7 @@ import { blank } from '../model'
 export function memoryType(row: Entry) {
   if (row.kind === 'shows') return 'Movies & shows'
   if (row.kind === 'notes') return 'Notes'
-  if (row.kind === 'captures') return row.photo ? 'Screenshot' : row.url ? 'Link' : 'Inbox'
+  if (row.kind === 'captures') return row.photo ? 'Screenshot' : row.url ? 'Link' : 'Quick capture'
   return row.category || 'Other'
 }
 export function MemoryTools({ ctx }: { ctx: Context }) {

@@ -110,7 +110,7 @@ export function Orb({ reduced, quiet }: { reduced: boolean; quiet: boolean }) {
       document.removeEventListener('visibilitychange', check)
     }
   }, [reduced])
-  useCamera(ref, gesture, quiet)
+  useCamera(ref, gesture, reduced)
 
   const Scene =
     active && !reduced && (renderer === 'webgl' ? OrbScene : renderer === 'light' ? LightGlobe : null)

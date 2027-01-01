@@ -807,12 +807,6 @@ html[data-ink]::view-transition-image-pair(root) {
   background: var(--tint);
   font-weight: 610;
 }
-.sidebar nav button:nth-child(2) {
-  margin-bottom: 10px;
-}
-.sidebar nav button:last-child {
-  margin-top: 10px;
-}
 .sidebar > .ghost {
   margin-top: auto;
 }
@@ -901,7 +895,7 @@ html[data-ink]::view-transition-image-pair(root) {
 :is(.summary-Planner, .summary-Calendar) {
   grid-column: span 3;
 }
-.summary-Inbox,
+.summary-Collections,
 .summary:only-child {
   grid-column: 1/-1;
 }
@@ -1131,7 +1125,7 @@ html[data-ink]::view-transition-image-pair(root) {
     padding: 8px;
     box-shadow: 0 0 0 4px var(--surface);
   }
-  html {
+  html:has(.workspace) {
     scroll-padding-bottom: 95px;
   }
 }
@@ -1148,7 +1142,7 @@ html[data-ink]::view-transition-image-pair(root) {
   .summary {
     grid-column: span 1;
   }
-  .summary:is(.summary-Inbox, .summary-Calendar, .summary-Planner, .summary-Finance, :only-child) {
+  .summary:is(.summary-Collections, .summary-Calendar, .summary-Planner, .summary-Finance, :only-child) {
     grid-column: 1/-1;
   }
   .bento .card {

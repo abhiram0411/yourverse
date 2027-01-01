@@ -70,7 +70,7 @@ export async function signup(page: Page) {
 
 export async function openModule(page: Page, name: string) {
   await button(page.getByRole('navigation', { name: 'Workspace' }), name).click()
-  await expect(page).toHaveURL('/app/' + name.toLowerCase())
+  await expect(page).toHaveURL('/app/' + (name === 'Supermemory' ? 'collections' : name.toLowerCase()))
 }
 
 export async function add(page: Page, type: string, title: string) {

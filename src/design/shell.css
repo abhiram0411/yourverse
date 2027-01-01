@@ -11,8 +11,27 @@
   flex: 1;
   gap: 0;
   padding: 6px;
+}
+.sidebar .section-links {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   overflow-y: auto;
   scrollbar-width: thin;
+  padding-bottom: 8px;
+}
+.sidebar nav > button {
+  margin-top: 6px;
+}
+.phone-signout {
+  display: none;
+}
+@media (max-width: 900px) {
+  .workspace .phone-signout {
+    display: grid;
+    grid-column: 1 / -1;
+    margin-block: 4px 16px;
+  }
 }
 .workspace .sidebar nav button {
   position: relative;
@@ -24,9 +43,6 @@
   font-weight: 480;
   font-size: 0.94rem;
   gap: 11px;
-}
-.workspace .sidebar nav button:nth-child(2) {
-  margin-bottom: 0;
 }
 .workspace .sidebar nav button.group-start {
   margin-top: 14px;

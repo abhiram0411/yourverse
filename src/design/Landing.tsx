@@ -29,8 +29,8 @@ const stories: { title: string; example: string; steps: [Page, string][] }[] = [
     title: 'A film you want to watch',
     example: 'Watch the movie my sister recommended',
     steps: [
-      ['Inbox', 'Capture a title'],
-      ['Inbox', 'Save the reason'],
+      ['Collections', 'Capture a title'],
+      ['Collections', 'Save the reason'],
       ['Entertainment', 'Find it later'],
     ],
   },

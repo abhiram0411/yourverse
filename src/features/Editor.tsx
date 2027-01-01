@@ -406,7 +406,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         throw Error('Select a timezone from the list.')
       if ((result.notes?.length ?? 0) > 10000)
         throw Error(
-          'Notes and recognized text exceed 10,000 characters. Shorten them before saving. The original is still in Inbox.',
+          'Notes and recognized text exceed 10,000 characters. Shorten them before saving. The original is still in Supermemory.',
         )
       if (photo) result.photo = await upload(photo)
       await write(source ? [result, { ...source, remove: true }] : [result])
@@ -526,7 +526,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
         {quick && photoEditor}
         {source && (
           <p className="source-info">
-            From Inbox · {source.title}. The original stays there until you save.
+            From Supermemory · {source.title}. The original stays there until you save.
           </p>
         )}
         <div className="fields" id={quick ? 'capture-fields' : undefined} hidden={quick && !details}>
@@ -548,7 +548,7 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
               </label>
               <h3 className="wide">Show in your workspace</h3>
               {pages
-                .filter((p) => !['Home', 'Inbox', 'Settings'].includes(p))
+                .filter((p) => !['Home', 'Settings'].includes(p))
                 .map((p) => (
                   <label className="check" key={p}>
                     <input

@@ -11,7 +11,7 @@ it('restores new slots, drops invalid and duplicate names, and keeps hidden posi
     rediscover: 'yes',
   })
   expect(clean).toEqual({
-    order: ['Calendar', 'Planner', 'Fitness', 'Nutrition', 'Finance', 'Inbox'],
+    order: ['Calendar', 'Planner', 'Fitness', 'Nutrition', 'Finance', 'Collections'],
     pins: ['Calendar'],
     hidden: ['Finance'],
     rediscover: false,

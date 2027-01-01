@@ -2,7 +2,6 @@ import type { Layout } from './design/layout'
 import type { ReactNode } from 'react'
 export const pages = [
   'Home',
-  'Inbox',
   'Planner',
   'Calendar',
   'Notes',
@@ -67,6 +66,6 @@ export interface HomeProps extends Navigation {
   spent: string
   budget: string
   budgetRatio: number
-  inbox: { title: string; id: string; open?: () => void }[]
+  memories: { title: string; id: string; open?: () => void }[]
   agenda: { title: string; time: string; open: () => void }[]
 }

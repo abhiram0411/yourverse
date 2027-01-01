@@ -43,7 +43,6 @@ import {
 } from '../model'
 import { searchText } from './search'
 const descriptions = {
-  Inbox: 'Keep the thought, link or screenshot until you decide where it belongs.',
   Planner: '',
   Calendar: 'Tasks, appointments, workouts and reminders in one schedule.',
   Notes: 'Write, pin and find your ideas.',
@@ -124,13 +123,6 @@ function Settings({ ctx }: { ctx: Context }) {
           {profile.zone} · {profile.currency} · {profile.units}
         </p>
         <button onClick={() => ctx.edit(profile)}>Edit profile</button>
-        <button
-          disabled={ctx.busy}
-          onClick={() => ctx.logout().catch((error) => setLogoutError(error.message))}
-        >
-          {device ? 'Close workspace' : 'Sign out'}
-        </button>
-        {logoutError && <p role="alert">{logoutError}</p>}
         <ToolButton ctx={ctx} name="Reminders" />
       </section>
       <section className="card stack">
@@ -188,6 +180,15 @@ function Settings({ ctx }: { ctx: Context }) {
         </button>
       </section>
       <Feedback />
+      <div className="phone-signout">
+        <button
+          disabled={ctx.busy}
+          onClick={() => ctx.logout().catch((error) => setLogoutError(error.message))}
+        >
+          {device ? 'Close workspace' : 'Sign out'}
+        </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
+      </div>
     </div>
   )
 }
@@ -763,7 +764,7 @@ export default function Module({ ctx }: { ctx: Context }) {
   const [folder, chooseFolder] = useState('')
   const folders = noteFolders(rows).sort()
   const [rail, setRail] = useState(true)
-  const shelf = ['Wardrobe', 'Shopping', 'Entertainment', 'Inbox'].includes(page)
+  const shelf = ['Wardrobe', 'Shopping', 'Entertainment'].includes(page)
   const Symbol = icons[page]
   const memories =
     page === 'Collections'
@@ -771,15 +772,14 @@ export default function Module({ ctx }: { ctx: Context }) {
           (r) =>
             ['captures', 'discoveries', 'shows', 'notes'].includes(r.kind) &&
             !ctx.profile.hidden?.includes(modules[r.kind]) &&
-            !mark(r, 'archive'),
+            (r.kind === 'captures' || !mark(r, 'archive')),
         )
       : []
   const [task, setTask] = useState('')
   const tabs =
     page === 'Notes'
       ? ['All', 'Pinned', 'Recent']
-      : page === 'Inbox'
-        ? ['All', 'Archived']
+
         : page === 'Wardrobe'
           ? [
               'All',
@@ -807,7 +807,7 @@ export default function Module({ ctx }: { ctx: Context }) {
                   : page === 'Nutrition'
                     ? ['All', 'Reusable', 'Planned', 'Consumed']
                     : page === 'Collections'
-                      ? [...new Set(['All', ...memories.map(memoryType)])]
+                      ? [...new Set(['All', ...memories.map(memoryType), ...(memories.some(r => mark(r, 'archive')) || tab === 'Archived' ? ['Archived'] : [])])]
                       : []
   const visible = (page === 'Collections' ? memories : rows)
     .filter((r) => {
@@ -816,7 +816,6 @@ export default function Module({ ctx }: { ctx: Context }) {
         return scheduled(r) && r.day === day && !ctx.profile.hidden?.includes(modules[r.kind])
       if (page === 'Fitness' && resting(r)) return tab === 'Rest'
       if (page === 'Notes' && folder && mark(r, 'folder') !== folder) return false
-      if (page === 'Inbox' && !!mark(r, 'archive') !== (tab === 'Archived')) return false
       if (page === 'Wardrobe') return r.kind === 'outfits' || (r.kind === 'inventory' && r.garment)
       if (modules[r.kind] !== page) return false
       if (page === 'Finance') return r.day?.startsWith(day.slice(0, 7))
@@ -830,7 +829,10 @@ export default function Module({ ctx }: { ctx: Context }) {
         return r.status === tab
       }
       if (page === 'Planner' && tab === 'Selected day') return r.day === day
-      if (page === 'Collections') return tab === 'All' || tab === memoryType(r)
+      if (page === 'Collections') {
+        if (tab === 'Archived') return !!mark(r, 'archive')
+        return !mark(r, 'archive') && (tab === 'All' || tab === memoryType(r))
+      }
       if (page === 'Shopping')
         return (
           tab === 'All' ||

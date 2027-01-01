@@ -48,12 +48,12 @@ export function Shell(props: ShellProps) {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [search])
-  const links = enabled.map((target) => {
+  const link = (target: Page) => {
     const Icon = icons[target]
     return (
       <button
         key={target}
-        className={['Fitness', 'Wardrobe', 'Settings'].includes(target) ? 'group-start' : undefined}
+        className={['Fitness', 'Wardrobe'].includes(target) ? 'group-start' : undefined}
         aria-current={page === target ? 'page' : undefined}
         aria-label={pageLabel(target)}
         title={pageLabel(target)}
@@ -66,7 +66,8 @@ export function Shell(props: ShellProps) {
         <span>{pageLabel(target)}</span>
       </button>
     )
-  })
+  }
+  const links = enabled.filter(target => target !== 'Settings').map(link)
   const signOut = (
     <button
       className="ghost"
@@ -108,8 +109,11 @@ export function Shell(props: ShellProps) {
             <Plus />
             <span>Capture</span>
           </button>
-          <nav aria-label="Workspace">{links}</nav>
-          {page !== 'Settings' && signOut}
+          <nav aria-label="Workspace">
+            <div className="section-links">{links}</div>
+            {link('Settings')}
+          </nav>
+          {signOut}
         </aside>
         <div className="app-body">
           <header className="app-top">
@@ -164,7 +168,7 @@ export function Shell(props: ShellProps) {
             Home
           </button>
           <Dialog.Root open={open} onOpenChange={show}>
-            <Dialog.Trigger aria-current={!['Home', 'Inbox'].includes(page) ? 'true' : undefined}>
+            <Dialog.Trigger aria-current={!['Home', 'Settings'].includes(page) ? 'true' : undefined}>
               <LayoutGrid />
               Modules
             </Dialog.Trigger>
@@ -189,9 +193,9 @@ export function Shell(props: ShellProps) {
             <MessageCircle />
             Ask
           </button>
-          <button aria-current={page === 'Inbox' ? 'page' : undefined} onClick={() => go('Inbox')}>
-            <icons.Inbox />
-            Inbox
+          <button aria-current={page === 'Settings' ? 'page' : undefined} onClick={() => go('Settings')}>
+            <icons.Settings />
+            Settings
           </button>
         </nav>
       </div>
@@ -210,7 +214,7 @@ export function Home(props: HomeProps) {
     budget,
     budgetRatio,
     agenda,
-    inbox,
+    memories,
     calories,
     water,
     protein,
@@ -239,7 +243,7 @@ export function Home(props: HomeProps) {
     return (
       <div className="dashboard-empty">
         <span>{message}</span>
-        <button onClick={() => (module === 'Inbox' ? capture() : add(module))}>
+        <button onClick={() => (module === 'Collections' ? capture() : add(module))}>
           <Plus />
           {action}
         </button>
@@ -325,21 +329,21 @@ export function Home(props: HomeProps) {
         {budget && <progress aria-label="Monthly budget used" value={budgetRatio} max={1} />}
       </section>
     ),
-    Inbox: (
+    Collections: (
       <div className="card recent">
-        {heading('Inbox', 'Recent captures')}
-        {inbox.length ? (
+        {heading('Collections', 'Supermemory')}
+        {memories.length ? (
           <ul className="list">
-            {inbox.slice(0, 4).map((i) => (
+            {memories.slice(0, 4).map((i) => (
               <li className="item" key={i.id}>
-                <button className="ghost" onClick={i.open ?? (() => go('Inbox'))}>
+                <button className="ghost" onClick={i.open ?? (() => go('Collections'))}>
                   {i.title}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          empty('Inbox', 'Save a thought, link or screenshot.', 'Capture something')
+          empty('Collections', 'Save a thought, link or screenshot.', 'Capture something')
         )}
       </div>
     ),

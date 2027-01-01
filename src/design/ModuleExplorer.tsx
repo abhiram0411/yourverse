@@ -107,22 +107,12 @@ const samples: Sample[] = [
   },
   {
     page: 'Collections',
-    summary: 'Group saved places and links by interest.',
+    summary: 'Save a thought, screenshot or link and organize it later.',
     title: 'Fort Kochi stops',
     entries: [
       ['A courtyard café', 'Breakfast'],
       ['Print studio', 'Art'],
       ['Waterfront walk', 'Sunset'],
-    ],
-  },
-  {
-    page: 'Inbox',
-    summary: 'Capture a thought or screenshot and sort it later.',
-    title: 'On the way home',
-    entries: [
-      ['Café receipt', 'Photo'],
-      ['Ferry timetable', 'Link'],
-      ['Send the photos to Diya', 'Note'],
     ],
   },
 ]

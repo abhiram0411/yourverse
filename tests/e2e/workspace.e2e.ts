@@ -104,7 +104,7 @@ test('a reminder on a saved note survives reload and can be removed without touc
   expect(await records(page, 'notes')).toMatchObject([{ title }])
 })
 
-test('a screenshot and its reason move from Inbox to Entertainment and stay searchable', async ({
+test('a screenshot and its reason move from Supermemory to Entertainment and stay searchable', async ({
   workspace: page,
 }) => {
   const title = 'Movie night'
@@ -120,7 +120,7 @@ test('a screenshot and its reason move from Inbox to Entertainment and stay sear
     .setInputFiles({ name: 'film.png', mimeType: 'image/png', buffer: shot })
   await expect(button(dialog, 'Read text on device')).toBeVisible()
   await save(dialog)
-  await openModule(page, 'Inbox')
+  await openModule(page, 'Supermemory')
   await button(page, 'Organize').click()
   await dialog.getByLabel('Destination').selectOption({ label: 'Entertainment' })
   await button(dialog, 'Continue').click()

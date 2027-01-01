@@ -33,7 +33,7 @@ export const modules: Record<Kind, Page> = {
   outfits: 'Wardrobe',
   shows: 'Entertainment',
   discoveries: 'Collections',
-  captures: 'Inbox',
+  captures: 'Collections',
   profiles: 'Settings',
 }
 export const mainKind = (page: Page) =>

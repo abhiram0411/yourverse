@@ -39,7 +39,11 @@ test('touch moves the globe and jumps a letter without adding playback controls'
 
 test('touch scroll leaves the sign-in controls and capture example reachable', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.hero')).not.toHaveCSS('position', 'sticky')
+  await expect(page.locator('.hero')).toHaveCSS('position', 'sticky')
+  await page.evaluate(() => scrollTo(0, innerHeight * 0.72))
+  await expect(page.locator('.connections')).toHaveCSS('clip-path', /^circle\([1-9]/)
+  await expect.poll(() => page.locator('.orb-art').evaluate(el => el.getBoundingClientRect().width/el.clientWidth)).toBeGreaterThan(2)
+  await page.evaluate(() => scrollTo(0, innerHeight + 200))
   await expect(page.locator('html')).not.toHaveClass(/lenis/)
   await page.getByLabel('Example capture').scrollIntoViewIfNeeded()
   await expect(page.getByLabel('Example capture')).toBeInViewport()

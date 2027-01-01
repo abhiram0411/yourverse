@@ -258,7 +258,7 @@
 .journey[data-phase='open'] .hero {
   visibility: hidden;
 }
-.journey[data-phase='start'] .connections {
+.journey[data-phase='start'] #connections {
   pointer-events: none;
 }
 /* A steady hit area keeps taps and the scroll camera independent of the artwork. */

@@ -114,7 +114,7 @@ try {
   await enter()
   await click('Skip for now')
   await click('Modules')
-  await click('Inbox')
+  await click('Supermemory')
   await page.getByText(/No entries yet/).waitFor()
   assert.equal(await page.getByText('Cinema').count(), 0)
   assert.deepEqual(errors, [])
