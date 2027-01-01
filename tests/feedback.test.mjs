@@ -23,7 +23,8 @@ function setup() {
     DB: { prepare },
     EMAIL: { send },
     LIMIT: { limit },
-    OWNER: 'me@example.com',
+    ADMIN_EMAIL: 'admin@example.com',
+    RECIPIENT: 'feedback@example.com',
     TURNSTILE_SECRET: 'local',
     ISSUER: 'https://example.cloudflareaccess.com',
     AUDIENCE: 'feedback',
@@ -79,7 +80,7 @@ test('repeated submissions save once and send only to the owner', async () => {
   await Promise.all(tasks)
   expect(db.prepare('select email_id from feedback').all()).toEqual([{ email_id: 'mail-1' }])
   expect(send).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ to: env.OWNER, text: expect.stringContaining('Nice work') }),
+    expect.objectContaining({ to: env.RECIPIENT, text: expect.stringContaining('Nice work') }),
   )
   db.close()
 })
@@ -126,7 +127,7 @@ test('admin requires a signed, current Access assertion for the intended app and
       encode({
         iss: env.ISSUER,
         aud: [env.AUDIENCE],
-        email: env.OWNER,
+        email: env.ADMIN_EMAIL,
         type: 'app',
         exp: now + 300,
         iat: now,
@@ -138,6 +139,7 @@ test('admin requires a signed, current Access assertion for the intended app and
   for (const extra of [
     { exp: now - 1 },
     { email: 'other@example.com' },
+    { email: env.RECIPIENT },
     { aud: ['other'] },
     { iss: 'other' },
     { type: 'service_auth' },

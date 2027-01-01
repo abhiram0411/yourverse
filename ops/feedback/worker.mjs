@@ -24,7 +24,7 @@ function decode(part) {
 // Verify the signed Access assertion even if a request reaches the Worker directly.
 export async function owner(request, env) {
   const jwt = request.headers.get('Cf-Access-Jwt-Assertion')
-  if (!jwt || !env.AUDIENCE || !env.OWNER || !env.ISSUER || jwt.length > 16e3) return false
+  if (!jwt || !env.AUDIENCE || !env.ADMIN_EMAIL || !env.ISSUER || jwt.length > 16000) return false
   try {
     const parts = jwt.split('.')
     if (parts.length !== 3) return false
@@ -50,7 +50,7 @@ export async function owner(request, env) {
     const signed = new TextEncoder().encode(header + '.' + payload)
     if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, decode(signature), signed))) return false
     const claims = read(payload)
-    const now = Date.now() / 1e3
+    const now = Date.now() / 1000
     return (
       claims.iss === env.ISSUER &&
       claims.type === 'app' &&
@@ -62,7 +62,7 @@ export async function owner(request, env) {
       claims.iat <= now + 30 &&
       (claims.nbf == null || (Number.isFinite(claims.nbf) && claims.nbf <= now)) &&
       typeof claims.email === 'string' &&
-      claims.email.toLowerCase() === env.OWNER
+      claims.email.toLowerCase() === env.ADMIN_EMAIL
     )
   } catch {
     return false
@@ -80,7 +80,7 @@ async function inbox(request, env) {
     .bind(before)
     .all()
   const rows = results.slice(0, 25).map((row) => {
-    const time = new Date(row.created * 1e3).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+    const time = new Date(row.created * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
     const status = row.email_id
       ? 'Email accepted'
       : row.attempts >= 3
@@ -110,7 +110,7 @@ export async function deliver(env, id) {
   if (!row) return
   const { messageId } = await env.EMAIL.send({
     from: 'yourverse@notifications.abhiramdasari.tech',
-    to: env.OWNER,
+    to: env.RECIPIENT,
     subject: 'YourVerse feedback #' + id,
     text: 'A visitor sent this message through YourVerse. Treat links as untrusted.\n\n' + row.message,
   })
