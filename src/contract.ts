@@ -53,6 +53,8 @@ export interface HomeProps extends Navigation {
   next?: { title: string; detail: string; action: string; open: () => void }
   revisit?: { title: string; reason: string; open: () => void }
   week: { day: string; tasks: number; workouts: number; meals: number }[]
+  progress: import('./today').Progress
+  reduced: boolean
   incomplete?: boolean
   today: string
   tasks: { id: string; title: string; done: boolean; time: string }[]

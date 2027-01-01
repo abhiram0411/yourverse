@@ -121,6 +121,9 @@ test('a screenshot and its reason move from Supermemory to Entertainment and sta
   await expect(button(dialog, 'Read text on device')).toBeVisible()
   await save(dialog)
   await openModule(page, 'Supermemory')
+  await button(page, 'Archive').click()
+  await button(page, 'Archived').click()
+  await expect(button(page, 'Restore')).toBeVisible()
   await button(page, 'Organize').click()
   await dialog.getByLabel('Destination').selectOption({ label: 'Entertainment' })
   await button(dialog, 'Continue').click()
@@ -135,6 +138,7 @@ test('a screenshot and its reason move from Supermemory to Entertainment and sta
   expect(await records(page, 'shows')).toMatchObject([
     { title, reason, photo: expect.stringMatching(/^[a-f0-9]{64}$/) },
   ])
+  expect((await records(page, 'shows'))[0].tags || '').not.toContain('archive')
   expect(await records(page, 'captures')).toHaveLength(0)
 })
 
@@ -167,6 +171,10 @@ test('a disabled module can be restored and its data exported', async ({ workspa
   await file.delete()
   expect(data).toContain(title)
   expect(data).toContain('Spring walk')
+  await button(page, 'Capture').click()
+  await button(dialog, 'Open saved captures in Supermemory').click()
+  await expect(page.getByText(title, { exact: true })).toBeVisible()
+  await openModule(page, 'Settings')
   expect(data).not.toMatch(/password|access_token|refresh_token|vyra_session/i)
   await edit.click()
   await moduleToggle.check()

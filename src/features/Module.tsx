@@ -194,7 +194,7 @@ function Settings({ ctx }: { ctx: Context }) {
 }
 function Calendar({ ctx, day, select }: { ctx: Context; day: string; select: (d: string) => void }) {
   const { rows, profile, today, time, write } = ctx
-  const visible = rows.filter((r) => !profile.hidden?.includes(modules[r.kind]))
+  const visible = rows.filter((r) => r.kind === 'captures' || !profile.hidden?.includes(modules[r.kind]))
   const dueRows = reminders(visible, profile, today, time)
   return (
     <>
@@ -786,7 +786,7 @@ export default function Module({ ctx }: { ctx: Context }) {
       ? rows.filter(
           (r) =>
             ['captures', 'discoveries', 'shows', 'notes'].includes(r.kind) &&
-            !ctx.profile.hidden?.includes(modules[r.kind]) &&
+            (modules[r.kind] === 'Collections' || !ctx.profile.hidden?.includes(modules[r.kind])) &&
             (r.kind === 'captures' || !mark(r, 'archive')),
         )
       : []

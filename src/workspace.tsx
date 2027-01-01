@@ -7,7 +7,7 @@ import { ActiveClock } from './features/WorkoutClock'
 import { Reminder } from './features/Reminder'
 import type { Tool } from './features/Tools'
 import { changeTag, mark } from './organize'
-import { dayPlan } from './today'
+import { dayPlan, recordCompletion } from './today'
 import { layoutKey as keyForLayout, normalizeLayout, readLayout, type Layout } from './design/layout'
 import { Home, Shell } from './design'
 import * as api from './api'
@@ -87,7 +87,11 @@ export default function Workspace(props: Props) {
   const path = useLocation().pathname.split('/')[2]?.toLowerCase()
   const enabled = pages.filter((p) => !profile.hidden?.includes(p))
   const destination = path === 'planner' ? 'tasks' : path === 'inbox' ? 'collections' : path
-  const page = enabled.find((p) => pagePath(p) === destination) || 'Home'
+  // Hiding Supermemory in the menu must not orphan captures or their old bookmarks.
+  const page =
+    destination === 'collections'
+      ? 'Collections'
+      : enabled.find((p) => pagePath(p) === destination) || 'Home'
   const navigate = useNavigate()
   useEffect(() => {
     if (path === 'inbox') navigate('/app/' + pagePath(page), { replace: true })
@@ -163,7 +167,17 @@ export default function Workspace(props: Props) {
         if (!wish || wish.rev !== changes[0].rev)
           throw Error('This wish changed. Refresh before recording a purchase.')
       }
-      await api.save(changes, discard, purchase?.op)
+      const saved = changes.map((row) =>
+        row.kind === 'tasks'
+          ? recordCompletion(
+              row,
+              today,
+              rows.find((r) => r.kind === row.kind && r.id === row.id),
+              profile.zone,
+            )
+          : row,
+      )
+      await api.save(saved, discard, purchase?.op)
       await cache.invalidateQueries({ queryKey: ['workspace'] })
       show(undefined)
       return true
@@ -187,7 +201,7 @@ export default function Workspace(props: Props) {
   const food = nutrition(rows, today)
   const { net, budget } = spending(rows, today.slice(0, 7), profile.currency!)
   const priority = layout.order.filter((p) => layout.pins.includes(p) && enabled.includes(p))
-  const { next, week, agenda } = dayPlan(
+  const { next, week, agenda, progress } = dayPlan(
     rows,
     enabled.filter((p) => !layout.hidden.includes(p)),
     today,
@@ -299,6 +313,8 @@ export default function Workspace(props: Props) {
             saveLayout={saveLayout}
             layoutError={layoutError}
             week={week}
+            progress={progress}
+            reduced={look.reduced || props.preference === 'subtle'}
             next={
               next && {
                 title: next.title,
@@ -319,7 +335,11 @@ export default function Workspace(props: Props) {
             }
             revisit={memory && { title: memory.title, reason: memory.reason!, open: () => edit(memory) }}
             today={today}
-            add={(p) => add(mainKind(p), p === 'Planner' ? { day: today } : {})}
+            add={(p) => {
+              if (p === 'Nutrition')
+                return add('foods', { status: 'Consumed', day: today, basis: 'Serving', quantity: 1 })
+              add(mainKind(p), p === 'Planner' ? { day: today } : {})
+            }}
             tasks={tasks.map((r) => ({ ...r, done: !!r.done, time: r.clock?.slice(0, 5) || '' }))}
             complete={(id) => toggle(tasks.find((r) => r.id === id)!)}
             {...food}
@@ -331,7 +351,7 @@ export default function Workspace(props: Props) {
             budgetRatio={budget ? Math.max(0, Math.min(net / budget, 1)) : 0}
             memories={rows
               .filter((r) => modules[r.kind] === 'Collections' && !mark(r, 'archive'))
-              .sort((a,b) => (b.updated || '').localeCompare(a.updated || ''))
+              .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))
               .map((r) => ({ ...r, open: () => edit(r) }))}
             agenda={agenda.map((r) => ({
               ...r,

@@ -313,3 +313,29 @@ test('feedback keeps an unsent draft and confirms only a saved message', async (
     })),
   )
 })
+
+test('Chip responds to activity, shows medals and keeps earned points after reload', async ({
+  workspace: page,
+}) => {
+  const panel = page.getByRole('region', { name: 'Chip and your progress' })
+  const score = panel.locator('.chip-score')
+  await expect(score).toContainText('0 pts')
+  const initial = await panel.locator('.chip-copy p').textContent()
+  await button(page, 'Ask Chip for another suggestion').click()
+  await expect(panel.locator('.chip-copy p')).not.toHaveText(initial!)
+  await score.click()
+  await expect(panel.getByText('3 more active days to silver')).toBeVisible()
+  await expect(panel.locator('.chip-guide li')).toHaveCount(3)
+  await openModule(page, 'Tasks')
+  await page.getByLabel('New task', { exact: true }).fill('Read a chapter')
+  await page.getByLabel('New task', { exact: true }).press('Enter')
+  await button(page, 'Complete task').click()
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Home' }).click()
+  await expect(score).toContainText('10 pts')
+  await expect(score).toContainText('1 day')
+  await page.reload()
+  await expect(score).toContainText('10 pts')
+  await expect(panel.locator('canvas')).toHaveCount(0)
+  await expect(panel.locator('.chip-avatar svg')).toBeVisible()
+  await fits(page)
+})

@@ -60,7 +60,7 @@ export function reminders(rows: Entry[], profile: Entry, today: string, time: st
   if (!profile.reminders) return []
   const options = preferences(profile)
   return agendaRows(rows).filter((r) => {
-    if (profile.hidden?.includes(modules[r.kind])) return false
+    if (r.kind !== 'captures' && profile.hidden?.includes(modules[r.kind])) return false
     const explicit = Number(mark(r, 'remindAt'))
     if (explicit > 0)
       return (

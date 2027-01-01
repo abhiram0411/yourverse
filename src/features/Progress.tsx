@@ -4,10 +4,11 @@ import { pageLabel, type Page } from '../contract'
 import { displayDate, modules, scheduled, shift, type Entry } from '../model'
 import { mark, agendaRows } from '../organize'
 import type { Context } from '../workspace'
+import { taskDay } from '../today'
 import './progress.css'
 
 const metrics: Partial<Record<Page, string>> = {
-  Planner: 'Tasks done by due date · undated by last update',
+  Planner: 'Tasks completed',
   Calendar: 'Scheduled items',
   Notes: 'Notes created',
   Collections: 'Memories saved',
@@ -19,7 +20,8 @@ function activityWeek(page: Page, rows: Entry[], profile: Entry, end: string) {
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: profile.zone })
   const days = Array.from({ length: 7 }, (_, i) => ({ day: shift(end, i - 6), value: 0 }))
   for (const r of page === 'Calendar' ? agendaRows(rows) : rows) {
-    if (profile.hidden?.includes(modules[r.kind]) || mark(r, 'archive')) continue
+    if ((modules[r.kind] !== page && profile.hidden?.includes(modules[r.kind])) || mark(r, 'archive'))
+      continue
     if (
       page === 'Calendar'
         ? !scheduled(r)
@@ -30,13 +32,15 @@ function activityWeek(page: Page, rows: Entry[], profile: Entry, end: string) {
       continue
     if (page === 'Planner' && (r.kind !== 'tasks' || !r.done)) continue
     if (r.kind === 'inventory' && !r.garment) continue
-    const stamp = Date.parse((page === 'Planner' ? r.updated : r.created) || '')
+    const stamp = Date.parse(r.created || '')
     const date =
-      page === 'Calendar' || (page === 'Planner' && r.day)
-        ? r.day
-        : Number.isFinite(stamp)
-          ? local.format(stamp)
-          : ''
+      page === 'Planner'
+        ? taskDay(r, local)
+        : page === 'Calendar'
+          ? r.day
+          : Number.isFinite(stamp)
+            ? local.format(stamp)
+            : ''
     const point = days.find((d) => d.day === date)
     if (point) point.value++
   }

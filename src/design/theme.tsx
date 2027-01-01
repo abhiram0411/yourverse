@@ -260,6 +260,7 @@ export function ThemeSwitch({
     let stopTimeline: Cancel | undefined
     const stop = () => {
       if (running !== stop) return
+      window.clearTimeout(deadline)
       cancel.current = running = undefined
       stopTimeline?.()
       clear()
@@ -269,6 +270,8 @@ export function ThemeSwitch({
       transition.skipTransition()
       apply()
     }
+    // Release the snapshot even if a slow GPU stalls the frame callbacks.
+    const deadline = window.setTimeout(stop, 2200)
     running = cancel.current = stop
     window.addEventListener('click', repeat)
     window.addEventListener('resize', stop)

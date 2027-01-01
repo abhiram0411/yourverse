@@ -6,7 +6,9 @@ export type Layout = { order: Page[]; hidden: Page[]; pins: Page[]; rediscover: 
 export function normalizeLayout(raw: unknown): Layout {
   const data = (raw && typeof raw === 'object' ? raw : {}) as Partial<Layout>
   const pick = (v: unknown): Page[] =>
-    Array.isArray(v) ? [...new Set(v.map((p) => p === 'Inbox' ? 'Collections' : p).filter((p) => slots.includes(p)))] : []
+    Array.isArray(v)
+      ? [...new Set(v.map((p) => (p === 'Inbox' ? 'Collections' : p)).filter((p) => slots.includes(p)))]
+      : []
   const saved = pick(data.order)
   const order = [...saved, ...slots.filter((p) => !saved.includes(p))]
   const hidden = pick(data.hidden)

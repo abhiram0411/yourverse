@@ -90,3 +90,14 @@ it('prefers similar saved outfits only when personalization is enabled', () => {
   expect(matches(rows, '', '')[0].pieces).toEqual([top, pants])
   expect(matches(rows, '', '', true)[0].pieces).toEqual([top, shorts])
 })
+it('keeps personal capture reminders when Supermemory is hidden from navigation', () => {
+  const entry = changeTag(blank('captures'), 'remindAt', String(Date.now() - 60000))
+  expect(
+    reminders(
+      [entry],
+      { ...defaultProfile(), reminders: true, hidden: ['Collections'] },
+      '2027-01-01',
+      '08:00',
+    ),
+  ).toEqual([entry])
+})

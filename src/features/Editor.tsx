@@ -523,6 +523,25 @@ export default function Editor({ ctx, panel }: { ctx: Context; panel: Panel }) {
           void submit()
         }}
       >
+        {quick &&
+          kind === 'captures' &&
+          profile.hidden?.includes('Collections') &&
+          !details &&
+          !photo &&
+          !draft.title &&
+          !draft.url &&
+          !draft.reason && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                close()
+                ctx.go('Collections')
+              }}
+            >
+              Open saved captures in Supermemory
+            </button>
+          )}
         {quick && photoEditor}
         {source && (
           <p className="source-info">
@@ -993,7 +1012,7 @@ export function fromCapture(entry: Entry, kind: Entry['kind']) {
     photo: entry.photo,
     url: entry.url,
     reason: entry.reason,
-    tags: entry.tags,
+    tags: changeTag(entry, 'archive', '').tags,
     notes: [
       entry.notes,
       entry.created && 'Captured · ' + entry.created,

@@ -1,3 +1,4 @@
+import { Companion } from './Companion'
 import { ActivityChart } from './ActivityChart'
 import { useEffect, useState } from 'react'
 import {
@@ -67,7 +68,7 @@ export function Shell(props: ShellProps) {
       </button>
     )
   }
-  const links = enabled.filter(target => target !== 'Settings').map(link)
+  const links = enabled.filter((target) => target !== 'Settings').map(link)
   const signOut = (
     <button
       className="ghost"
@@ -372,7 +373,7 @@ export function Home(props: HomeProps) {
   const [metric, setMetric] = useState<string>('tasks')
   const lane = activeLanes.find(([, key]) => key === metric) ?? activeLanes[0]
   const current = props.week[props.week.length - 1]
-  const score = activeLanes.reduce((sum, [, key]) => sum + current[key], 0)
+  const score = props.progress.today
   const [quest, showQuest] = useState(false)
   const shortcuts = [
     ['Notes', 'New note'],
@@ -465,11 +466,12 @@ export function Home(props: HomeProps) {
                 <div className="quest-details">
                   <strong>Complete any three today</strong>
                   <p>{activeLanes.map(([, key, label]) => label + ' ' + current[key]).join(' · ')}</p>
-                  <small>Each counts once. Your goal resets tomorrow.</small>
+                  <small>Each counts once, even with a hidden summary. Your goal resets tomorrow.</small>
                 </div>
               )}
             </section>
           )}
+          {!arrange && !!lane && <Companion home={props} />}
           <div className="bento">
             {visible.map((mod) => {
               const same = visible.filter((p) => pins.includes(p) === pins.includes(mod))
