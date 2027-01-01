@@ -245,7 +245,7 @@
   position: relative;
   scroll-margin-top: -24px;
 }
-.landing[data-quiet='false'] .hero {
+.journey[data-phase] .hero {
   position: sticky;
   top: 0;
 }

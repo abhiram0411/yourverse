@@ -276,9 +276,7 @@ export function Landing(props: LandingProps) {
   const busy = props.busy || sending
   const [mode, setMode] = useState<'login' | 'signup' | 'browser' | null>(props.error ? 'login' : null)
   const browser = device || mode === 'browser'
-  // The sticky zoom can cover the sign-in button during a native touch scroll.
-  const quiet =
-    reduced || document.documentElement.dataset.motion === 'subtle' || matchMedia('(any-pointer: coarse)').matches
+  const quiet = reduced || document.documentElement.dataset.motion === 'subtle'
   useJourney(quiet, mode !== null)
   useEffect(() => {
     if (!browserOption || device || local || location.origin !== import.meta.env.VITE_SITE_URL ||

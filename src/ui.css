@@ -334,7 +334,7 @@ select {
 html:is([data-motion='balanced'], [data-motion='cinematic']) {
   --enter: var(--motion-travel);
   --ease: var(--motion-exit);
-  .page {
+  .page:not([data-module='Wardrobe']) {
     animation: page-arrive var(--enter) var(--ease);
     transform-origin: center 14%;
   }
@@ -453,18 +453,18 @@ html[data-motion='reduced'] *::after {
 }
 .shelf .entry[data-kind='shows'] .open-detail {
   background:
-    radial-gradient(ellipse at 88% 110%, #1b69cd 0%, transparent 45%),
-    linear-gradient(145deg, #163d80, #0b1e3c);
+    radial-gradient(ellipse at 88% 110%, #484848 0%, transparent 45%),
+    linear-gradient(145deg, #262626, #101010);
   min-height: 154px;
   padding: 18px;
   border-radius: 14px;
   align-items: end;
   color: #fff;
   font-size: 1.6rem;
-  text-shadow: 0 2px 5px #061127;
+  text-shadow: 0 2px 5px #101010;
 }
 .shelf .entry[data-kind='shows'] .open-detail span {
-  color: #84c9ff;
+  color: #e1e1e1;
 }
 .shelf .entry .photo-stack {
   padding: 6px;
@@ -476,7 +476,10 @@ html[data-motion='reduced'] *::after {
   --size: 195px;
 }
 @media (hover: hover) and (min-width: 960px) {
-  html:is([data-motion='balanced'], [data-motion='cinematic']) .shelf > .entry:not(:only-child):hover {
+  html:is([data-motion='balanced'], [data-motion='cinematic'])
+    .page:not([data-module='Wardrobe'])
+    .shelf
+    > .entry:not(:only-child):hover {
     transform: translateY(-3px) rotateY(-2deg);
     box-shadow: 0 10px 22px #05170618;
   }
@@ -781,6 +784,9 @@ html[data-motion='reduced'] *::after {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   padding-top: 0;
   overflow: visible;
+}
+.page[data-module='Wardrobe'] .shelf {
+  perspective: none;
 }
 .garment-photos {
   display: flex;

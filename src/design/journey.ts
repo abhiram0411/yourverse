@@ -14,9 +14,14 @@ function destination(input: Gesture) {
   return input.pick?.(x, y) ?? { x: 0.43, y: 0.03 }
 }
 
+// Let touchscreens scroll the hero away without pinning the artwork over the buttons.
+function nativeScroll() {
+  return matchMedia('(any-pointer: coarse)').matches
+}
+
 export function useJourney(quiet: boolean, dialog: boolean) {
   useEffect(() => {
-    if (quiet || dialog) return
+    if (quiet || dialog || nativeScroll()) return
     const lenis = new Lenis({
       autoRaf: true,
       lerp: 0.105,
@@ -50,7 +55,7 @@ export function useCamera(
     const track = stage?.closest<HTMLElement>('.journey')
     const art = stage?.querySelector<HTMLElement>('.orb-art')
     const target = track?.querySelector<HTMLElement>('#connections')
-    if (quiet || !track || !stage || !art || !target) return
+    if (quiet || nativeScroll() || !track || !stage || !art || !target) return
     let frame = 0
     let aim: ReturnType<typeof destination> | undefined
     let done = false

@@ -548,6 +548,20 @@
 .workspace .sidebar nav button[aria-current='page'] svg {
   stroke-width: 2.25;
 }
+@keyframes goal-sparks {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.1;
+    rotate: 12deg;
+  }
+}
 @keyframes score-pop {
   45% {
     scale: 1.19;
@@ -561,6 +575,16 @@
     .daily-quest span,
     .dashboard .task[aria-pressed='true'] svg {
       animation: score-pop 0.42s ease;
+    }
+    .daily-quest span:has(.lucide-trophy)::before {
+      content: '';
+      position: absolute;
+      inset: -12%;
+      border-radius: 50%;
+      background: repeating-conic-gradient(white 0 1.5deg, transparent 1.5deg 20deg);
+      mask-image: radial-gradient(transparent 58%, black 59% 65%, transparent 66%);
+      animation: goal-sparks 0.75s ease-out both;
+      pointer-events: none;
     }
     .daily-quest:hover,
     .metrics button:hover {

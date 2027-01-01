@@ -50,7 +50,7 @@ test('fine pointer feedback stops when the system requests reduced motion', asyn
   expect(await page.locator('#intro').evaluate((el) => el.getAnimations().length)).toBe(0)
 })
 
-test('a single touch at the top stays native and respects motion preferences', async ({ page }) => {
+test('a touch at the top uses native scrolling without a second bounce', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const pull = (selector: string) =>
     page.locator(selector).evaluate(async (target) => {
@@ -72,7 +72,7 @@ test('a single touch at the top stays native and respects motion preferences', a
       await Promise.all(edges.map((a) => a.finished))
       return { native, bounce: edges.length }
     })
-  await expect(pull('#intro')).resolves.toEqual({ native: true, bounce: 1 })
+  await expect(pull('#intro')).resolves.toEqual({ native: true, bounce: 0 })
   await expect(pull('#capture-example')).resolves.toEqual({ native: true, bounce: 0 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')

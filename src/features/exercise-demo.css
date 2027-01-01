@@ -5,8 +5,8 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #eef4fb;
-  color: #173865;
+  background: var(--tint);
+  color: var(--text);
   border: 1px solid var(--border);
 }
 .muscle-map {
@@ -27,7 +27,7 @@
 .exercise-film {
   position: relative;
   aspect-ratio: 8 / 5;
-  background: #eef4fb;
+  background: var(--tint);
 }
 .exercise-film :is(canvas, video) {
   position: absolute;
