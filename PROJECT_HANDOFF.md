@@ -1,6 +1,14 @@
 # YourVerse project handoff
 
-## Active release · email verification · confirmed 29 December 2026
+## Active release · monochrome workspace and private feedback · 1 January 2027
+
+[YourVerse](https://yourverse-workspace.pages.dev/) serves [8fe87c38](https://github.com/abhiram0411/yourverse/commit/8fe87c3869f15a8e54d12e78c2940b906001ef22) from `feature/monochrome-dashboard`. Continue from this branch. Cloudflare Pages confirmed production deployment `e398651d-3508-46b1-88de-656e8bf26565` on the production label `main`. The previous deployment was `f8d2c56d-4699-4a76-990c-bb557d563d79`. The owner authorized this update to the existing private beta. Enrollment stays closed. No indexing request, launch or promotion was made.
+
+The landing page keeps Ice and the app uses monochrome. Mobile Settings contains sign-out, browser-only sessions use Close workspace, and touch scrolling uses native gestures. The new dashboard uses saved activity for a daily goal and selectable seven-day charts. Wardrobe renders flat PNG previews without modifying the original photos. [Feedback operations](ops/feedback/README.md) covers the separate Worker, private inbox and email retries. Keep the Cloudflare Access owner separate from the verified delivery mailbox.
+
+The full check passed with 48 unit tests and 74 browser tests. A clean install reported zero npm audit findings. Hosted release checks passed at 390 and 1366 pixels. The provider tests, simulated sign-in flows and browser-only checks passed. All 76 live file hashes matched the release, and 14 workspace paths and the 404 passed. A touch browser using live files at 390 pixels verified the goal, chart, mobile settings, two-way swiping, feedback field and Close workspace. Signed-out admin requests went to Access and the feedback endpoint accepted the site preflight. Cloudflare recorded delivery of one approved test email from the queue. Live form submission, owner sign-in, real provider login and physical phones were not exercised during this release.
+
+## Previous release · email verification · confirmed 29 December 2026
 
 [YourVerse](https://yourverse-workspace.pages.dev/) serves [17fc7e1b](https://github.com/abhiram0411/yourverse/commit/17fc7e1b21f032092397cc0ff8a6aaac46056058) from `feature/email-turnstile`. Cloudflare Pages confirms production deployment `f8d2c56d-4699-4a76-990c-bb557d563d79` (28 December, 16:44 UTC, successful, production label `main`). The GitHub [email verification](https://github.com/abhiram0411/yourverse/actions/runs/52338717489), [full gate](https://github.com/abhiram0411/yourverse/actions/runs/52338717502) and [deployed replacement-key verification](https://github.com/abhiram0411/yourverse/actions/runs/52339806379) workflows all report success. These are existing CI results; no new tests, live sign-in or email delivery were performed in the 29 December resumption check.
 
